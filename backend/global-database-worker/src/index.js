@@ -82,9 +82,20 @@ async function getGoogleAccessToken(env) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: form
   });
-  const data = await response.json();
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Google token exchange returned a non-JSON response (HTTP " + response.status + ").");
+  }
   if (!response.ok || !data.access_token) {
-    throw new Error("Google token exchange failed. Check the service-account key and IAM permissions.");
+    // Preserve Google's safe OAuth diagnostic fields, but never include the
+    // signed assertion, private key, or complete response body in errors.
+    const code = typeof data.error === "string" ? data.error : "unknown_error";
+    const description = typeof data.error_description === "string"
+      ? data.error_description.slice(0, 300)
+      : "No error description was provided.";
+    throw new Error("Google token exchange failed (HTTP " + response.status + ", " + code + "): " + description);
   }
 
   cachedGoogleToken = {
