@@ -156,8 +156,40 @@ function table(env, name) {
 
 async function handleApi(request, env, url) {
   if (url.pathname === "/health") {
-    const rows = await runQuery(env, "SELECT 1 AS connected");
-    return { service: "ZORVENA Global Database API", status: Number(rows[0]?.connected) === 1 ? "ready" : "error", database: env.DATASET_ID, mode: "read-only" };
+    // Verify access to the actual tables used by the dashboard. SELECT 1 alone
+    // only proves that BigQuery accepts a trivial query; it does not verify
+    // dataset/table permissions or that the required tables exist.
+    const requiredTables = [
+      "global_companies",
+      "global_people",
+      "agri_sectors",
+      "agri_industries",
+      "agri_subsectors",
+      "company_divisions"
+    ];
+    const checks = [];
+    for (const name of requiredTables) {
+      try {
+        const rows = await runQuery(env, "SELECT COUNT(*) AS row_count FROM " + table(env, name));
+        checks.push({ table: name, status: "ok", row_count: Number(rows[0]?.row_count || 0) });
+      } catch (error) {
+        checks.push({
+          table: name,
+          status: "error",
+          detail: error instanceof Error ? error.message : "Unknown BigQuery error"
+        });
+      }
+    }
+    const failed = checks.filter(check => check.status !== "ok");
+    return {
+      service: "ZORVENA Global Database API",
+      status: failed.length ? "degraded" : "ready",
+      database: env.DATASET_ID,
+      mode: "read-only",
+      checked_tables: checks.length,
+      failed_tables: failed.length,
+      checks
+    };
   }
 
   if (url.pathname === "/api/import/check-duplicates") {
