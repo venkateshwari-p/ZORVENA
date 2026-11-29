@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073d22">
+<meta name="description" content="Analyze district-wise and state-wise agricultural wholesale price movements from AGMARKNET.">
+<title>ZORVENA | Price Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#073d25;--green:#167345;--gold:#c9a64f;--ink:#193629;--muted:#65776c;--paper:#f5f8f3;--line:#e0e9df;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "DM Sans",sans-serif}a{color:inherit;text-decoration:none}
+.wrap{width:min(1180px,calc(100% - 36px));margin:auto}
+header{background:linear-gradient(115deg,#032b19,#0a5631);color:#fff;padding:17px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:18px}.brand{font:800 1.08rem Manrope,sans-serif;letter-spacing:.13em}.brand span{display:block;font:500 .72rem "DM Sans",sans-serif;letter-spacing:.04em;color:#cfe2d2}.nav{display:flex;gap:22px;font-size:.9rem;color:#e4f0e6}.nav a:hover{color:#d7ed91}
+.hero{padding:46px 0 30px}.eyebrow{color:var(--green);font-weight:800;letter-spacing:.15em;text-transform:uppercase;font-size:.72rem}.hero h1{font:800 clamp(2rem,5vw,3.3rem)/1.1 Manrope,sans-serif;letter-spacing:-.04em;color:var(--forest);margin:9px 0}.hero p{color:var(--muted);max-width:760px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.stat,.panel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px #153c2410}.stat{padding:18px 20px}.stat small{display:block;color:var(--muted);font-size:.8rem}.stat strong{display:block;font:800 1.65rem Manrope,sans-serif;color:var(--forest);margin-top:5px}
+.panel{padding:20px;margin:16px 0}.panel h2{font:700 1.05rem Manrope,sans-serif;color:var(--forest);margin:0 0 14px}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.field label{display:block;font-size:.78rem;font-weight:700;color:#52665a;margin-bottom:5px}.field input,.field select{width:100%;border:1px solid #cad8cc;border-radius:9px;background:#fff;padding:10px 11px;color:var(--ink);font:inherit;min-width:0}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}button{border:0;border-radius:9px;background:var(--forest);color:#fff;padding:11px 17px;font:700 .9rem "DM Sans",sans-serif;cursor:pointer}button.secondary{background:#e9f1e8;color:var(--forest);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.85rem;margin-bottom:12px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px}table{width:100%;border-collapse:collapse;min-width:850px;background:#fff;font-size:.86rem}th,td{padding:11px 12px;border-bottom:1px solid #edf1ec;text-align:left;white-space:nowrap}th{background:#f0f5ef;color:#4d6255;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em}td.price{font-variant-numeric:tabular-nums;font-weight:700}tbody tr:hover{background:#f8fbf7}.pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}.notice{padding:12px 14px;background:#f7f4e9;border:1px solid #e9dfbd;border-radius:10px;color:#6c5928;font-size:.82rem;margin-top:14px}.status{color:var(--muted);font-size:.88rem;padding:18px 4px}.error{color:#9b3428}
+footer{padding:25px 0;margin-top:35px;background:#032718;color:#d5e4d8;font-size:.82rem}.foot{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:800px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:1fr 1fr}.top{align-items:flex-start;flex-direction:column}.nav{flex-wrap:wrap;gap:14px}}
+@media(max-width:500px){.filters{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.hero{padding-top:32px}.panel{padding:15px}.pagination{align-items:flex-start;flex-direction:column}}
+
+/* District price movement circles */
+.circle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px;margin-top:15px}
+.district-card{border:1px solid var(--line);border-radius:14px;padding:15px;background:linear-gradient(180deg,#fff,#fbfdfb);display:flex;gap:13px;align-items:center;min-height:145px}
+.price-bubble{flex:0 0 auto;width:var(--bubble-size,120px);height:var(--bubble-size,120px);border-radius:50%;display:grid;place-items:center;background:conic-gradient(#23915b 0 var(--up-angle),#df6157 var(--up-angle) calc(var(--up-angle) + var(--down-angle)),#b6c5bb calc(var(--up-angle) + var(--down-angle)) 360deg);padding:7px;box-shadow:0 5px 18px #173d2310}
+.bubble-inner{width:100%;height:100%;border-radius:50%;background:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px}
+.bubble-change{font:800 1.05rem Manrope,sans-serif;color:var(--change-color)}.bubble-label{font-size:.67rem;color:var(--muted);margin-top:3px}
+.district-details{min-width:0;flex:1}.district-details h3{margin:0 0 7px;font:700 .95rem Manrope,sans-serif;color:var(--forest)}.district-details p{font-size:.77rem;color:var(--muted);margin:3px 0}.district-details .movement{font-weight:700;color:var(--ink)}
+.chart-controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.chart-controls .field{min-width:145px;flex:1}.chart-legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:.8rem;color:var(--muted);margin-top:10px}.legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px}.chart-summary{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.chart-summary span{background:#f2f7f2;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:.8rem}
+@media(max-width:500px){.district-card{gap:10px;padding:12px}.price-bubble{width:100px;height:100px}.circle-grid{grid-template-columns:1fr}}
+
+.state-analysis-wrap{margin:10px 0 18px}.state-analysis-btn{display:inline-flex;align-items:center;gap:8px;background:#0b6b3b;color:white;padding:12px 17px;border-radius:10px;box-shadow:0 5px 14px #0b6b3b20}.state-dashboard{display:none;margin-top:15px;padding:18px;border:1px solid #d9e7da;border-radius:14px;background:#f8fbf7}.state-dashboard.open{display:block}.state-dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.state-dash-head h3{font:800 1.2rem Manrope,sans-serif;color:var(--forest);margin:0}.state-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.state-kpi{background:white;border:1px solid var(--line);border-radius:11px;padding:12px}.state-kpi small{display:block;color:var(--muted);font-size:.75rem}.state-kpi strong{display:block;font:800 1.25rem Manrope,sans-serif;margin-top:3px;color:var(--forest)}.state-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.state-card{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center}.state-ring{width:90px;height:90px;border-radius:50%;background:conic-gradient(#24935b 0 var(--up),#dd5e54 var(--up) calc(var(--up) + var(--down)),#b8c5bc calc(var(--up) + var(--down)) 360deg);padding:6px;display:grid;place-items:center}.state-ring-center{border-radius:50%;background:white;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}.state-ring-center b{font:800 .9rem Manrope;color:var(--movement)}.state-ring-center small{font-size:.62rem;color:var(--muted)}.state-card h4{font:700 .92rem Manrope;margin:0 0 6px;color:var(--forest)}.state-card p{margin:3px 0;font-size:.76rem;color:var(--muted)}.state-card .counts{font-weight:700}.state-card button{padding:7px 10px;margin-top:7px;font-size:.76rem}.state-dash-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}.state-dash-filters .field{flex:1;min-width:150px}.state-empty{padding:20px;color:var(--muted);text-align:center;background:white;border:1px dashed var(--line);border-radius:10px}@media(max-width:650px){.state-kpis{grid-template-columns:repeat(2,1fr)}.state-card{grid-template-columns:78px 1fr}.state-ring{width:78px;height:78px}}
+.stats,main > .panel:not(#districtMovementPanel){display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="../index.html">ZORVENA<span>MARKET INTELLIGENCE</span></a><nav class="nav"><a href="../index.html">Home</a><a href="../agriai.html">AgriAI</a><a href="index.html">Market Data</a><a href="analysis.html">Price Analysis</a><a href="import.html">Data Import</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Agricultural market data</div><h1>Market Price Analysis</h1><p>Explore district-wise price movements and compare state-level market trends using reported AGMARKNET wholesale observations.</p></section>
+<section class="stats" aria-label="Market data summary">
+<div class="stat"><small>Stored observations</small><strong id="totalStat">—</strong></div>
+<div class="stat"><small>Latest observation date</small><strong id="latestStat">—</strong></div>
+<div class="stat"><small>Data source</small><strong style="font-size:1.08rem">AGMARKNET</strong></div>
+</section>
+<section class="panel">
+<h2>Filter market observations</h2>
+<div class="filters">
+<div class="field"><label for="state">State</label><input id="state" list="states" placeholder="e.g. Tamil Nadu"><datalist id="states"></datalist></div>
+<div class="field"><label for="district">District</label><input id="district" placeholder="e.g. Coimbatore"></div>
+<div class="field"><label for="commodity">Commodity</label><select id="commodity"><option value="">All commodities</option></select></div>
+<div class="field"><label for="market">Market name</label><input id="market" placeholder="Search exact market name"></div>
+<div class="field"><label for="from">From date</label><input id="from" type="date"></div>
+<div class="field"><label for="to">To date</label><input id="to" type="date"></div>
+<div class="field"><label for="priceType">Price type</label><select id="priceType"><option value="wholesale">Wholesale</option><option value="">All types</option></select></div>
+</div>
+<div class="actions"><button id="apply">Apply filters</button><button id="reset" class="secondary">Reset</button><span id="filterStatus" class="note"></span></div>
+</section>
+
+<section class="panel" id="districtMovementPanel">
+<h2>District-wise daily price movement</h2>
+<div class="state-analysis-wrap"><button id="openStateDashboard" class="state-analysis-btn">▦ Analyze State-wise <span aria-hidden="true">→</span></button>
+<div id="stateDashboard" class="state-dashboard">
+<div class="state-dash-head"><h3>State-wise Market Movement Dashboard</h3><button id="closeStateDashboard" class="secondary">Hide dashboard</button></div>
+<p style="color:var(--muted);font-size:.83rem;margin:5px 0">Compare reported wholesale price movements across states. State summaries are based on matched market + commodity observations.</p>
+<div class="state-dash-filters">
+<div class="field"><label for="stateDashCommodity">Commodity</label><select id="stateDashCommodity"><option value="">All commodities</option></select></div>
+<div class="field"><label for="stateDashFrom">From date</label><input type="date" id="stateDashFrom"></div>
+<div class="field"><label for="stateDashTo">To date</label><input type="date" id="stateDashTo"></div>
+<button id="runStateDashboard">Analyze</button>
+</div>
+<div class="state-kpis" id="stateDashKpis"><div class="state-kpi"><small>States analyzed</small><strong>—</strong></div><div class="state-kpi"><small>Matched comparisons</small><strong>—</strong></div><div class="state-kpi"><small>Increases</small><strong>—</strong></div><div class="state-kpi"><small>Decreases</small><strong>—</strong></div></div>
+<div id="stateDashCards" class="state-cards"><div class="state-empty">Click “Analyze State-wise” to load the dashboard.</div></div>
+</div></div>
+<p style="color:var(--muted);font-size:.84rem;margin:-7px 0 14px">Compare modal prices for the same commodity and market across reported observation dates. District circles summarize increases and decreases.</p>
+<div class="chart-controls">
+<div class="field"><label for="chartState">State</label><input id="chartState" placeholder="All states" list="states"></div>
+<div class="field"><label for="chartCommodity">Commodity</label><select id="chartCommodity"><option value="">All commodities</option></select></div>
+<div class="field"><label for="chartFrom">From date</label><input id="chartFrom" type="date"></div>
+<div class="field"><label for="chartTo">To date</label><input id="chartTo" type="date"></div>
+<button id="chartApply">Update chart</button>
+</div>
+<div class="chart-summary" id="chartSummary"><span>Preparing chart data…</span></div>
+<div class="chart-legend"><span><i class="legend-dot" style="background:#23915b"></i>Price increased</span><span><i class="legend-dot" style="background:#df6157"></i>Price decreased</span><span><i class="legend-dot" style="background:#b6c5bb"></i>No change</span></div>
+<div id="districtCircleChart" class="circle-grid"><div class="status">Loading district price movements…</div></div>
+<div class="notice">Percentage change is calculated from modal price per market and commodity between the previous available and current observation dates. Observation dates may skip calendar days; this is not a guaranteed daily quote.</div>
+</section>
+
+<section class="panel">
+<div class="meta"><div id="resultCount">Loading market records…</div><div>Prices shown in ₹ per quintal unless noted</div></div>
+<div class="table-wrap"><table><thead><tr><th>Observation date</th><th>State</th><th>District</th><th>Market</th><th>Commodity</th><th>Variety / grade</th><th>Min price</th><th>Max price</th><th>Modal price</th></tr></thead><tbody id="priceRows"><tr><td colspan="9" class="status">Connecting to ZORVENA Market API…</td></tr></tbody></table></div>
+<div class="pagination"><span id="pageInfo">—</span><div class="actions" style="margin:0"><button id="previous" class="secondary" disabled>Previous</button><button id="next" disabled>Next</button></div></div>
+<div class="notice">Source: Government of India Open Government Data / AGMARKNET. These are source-reported wholesale observations, not live quotes. Reporting dates vary by dataset. Confirm local unit conventions before comparing commodities; some commodity-specific conversions may apply.</div>
+</section>
+</main>
+<footer><div class="wrap foot"><span>© <span id="year"></span> ZORVENA · Market Intelligence</span><span><a href="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" target="_blank" rel="noopener">Original data source</a></span></div></footer>
+<script>
+(function(){
+const API="https://zorvena-market-api.sridharanpv123.workers.dev";
+const $=id=>document.getElementById(id);let offset=0,limit=50,total=0,latestDate="",loading=false;
+const money=n=>n===null||n===undefined?"—":"₹"+Number(n).toLocaleString("en-IN");
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date=s=>s?new Date(s+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+async function loadLists(){
+ try{
+  const [commodities,prices]=await Promise.all([fetch(API+"/api/commodities"),fetch(API+"/api/prices?limit=100")]);
+  if(commodities.ok){const j=await commodities.json();$("commodity").innerHTML='<option value="">All commodities</option>'+(j.data||[]).map(c=>'<option value="'+safe(c.commodity_key)+'">'+safe(c.canonical_name)+'</option>').join("");}
+  if(prices.ok){const j=await prices.json();const states=[...new Set((j.data||[]).map(r=>r.admin1).filter(Boolean))].sort();$("states").innerHTML=states.map(s=>'<option value="'+safe(s)+'">').join("");}
+ }catch(e){}
+}
+function query(){
+ const p=new URLSearchParams({limit:String(limit),offset:String(offset)});
+ const state=$("state").value.trim(),district=$("district").value.trim(),commodity=$("commodity").value,market=$("market").value.trim(),from=$("from").value,to=$("to").value,type=$("priceType").value;
+ if(state)p.set("state",state);if(district)p.set("district",district);if(commodity)p.set("commodity",commodity);if(market)p.set("market",market);if(from)p.set("from",from);if(to)p.set("to",to);if(type)p.set("type",type);
+ return p;
+}
+async function loadPrices(){
+ if(loading)return;loading=true;$("apply").disabled=true;$("priceRows").innerHTML='<tr><td colspan="9" class="status">Loading market observations…</td></tr>';
+ try{
+  const response=await fetch(API+"/api/prices?"+query().toString());const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"Could not load prices");
+  const rows=payload.data||[];total=payload.pagination?.total||0;
+  $("totalStat").textContent=Number(total).toLocaleString("en-IN");$("resultCount").textContent=Number(total).toLocaleString("en-IN")+" matching observations";
+  if(rows.length){$("priceRows").innerHTML=rows.map(r=>'<tr><td>'+date(r.observed_on)+'</td><td>'+safe(r.admin1)+'</td><td>'+safe(r.admin2)+'</td><td>'+safe(r.market_name)+'</td><td><strong>'+safe(r.commodity_name_raw)+'</strong></td><td>'+safe([r.variety,r.grade].filter(Boolean).join(" · "))+'</td><td class="price">'+money(r.min_price)+'</td><td class="price">'+money(r.max_price)+'</td><td class="price">'+money(r.modal_price)+'</td></tr>').join("");}
+  else $("priceRows").innerHTML='<tr><td colspan="9" class="status">No observations match these filters.</td></tr>';
+  const maxPage=Math.max(1,Math.ceil(total/limit));$("pageInfo").textContent="Page "+(Math.floor(offset/limit)+1)+" of "+maxPage;$("previous").disabled=offset===0;$("next").disabled=offset+limit>=total;
+  if(!latestDate&&rows.length){latestDate=rows.reduce((a,r)=>r.observed_on>a?r.observed_on:a,rows[0].observed_on);$("latestStat").textContent=date(latestDate);}
+  $("filterStatus").textContent="Updated just now";
+ }catch(e){$("priceRows").innerHTML='<tr><td colspan="9" class="status error">'+safe(e.message||"API connection failed")+'</td></tr>';$("resultCount").textContent="Unable to load records";$("filterStatus").textContent="Check API connection";}
+ finally{loading=false;$("apply").disabled=false;}
+}
+
+
+async function runStateDashboard(){
+ const cards=$("stateDashCards"),kpis=$("stateDashKpis");cards.innerHTML='<div class="state-empty">Analyzing state data…</div>';
+ const p=new URLSearchParams({limit:"100",offset:"0",type:"wholesale"});const commodity=$("stateDashCommodity").value,from=$("stateDashFrom").value,to=$("stateDashTo").value;
+ if(commodity)p.set("commodity",commodity);if(from)p.set("from",from);if(to)p.set("to",to);
+ try{let rows=[],total=0,offset=0;do{p.set("offset",String(offset));const res=await fetch(API+"/api/prices?"+p);const j=await res.json();if(!res.ok)throw Error(j.error||"API request failed");rows=rows.concat(j.data||[]);total=j.pagination?.total||0;offset+=100;}while(offset<total&&offset<3000);
+ const byMarket=new Map();for(const r of rows){if(r.modal_price==null)continue;const key=[r.admin1||"Unknown state",r.admin2||"",r.market_name||"",r.commodity_key||r.commodity_name_raw||""].join("|");if(!byMarket.has(key))byMarket.set(key,[]);byMarket.get(key).push(r);}
+ const states=new Map();byMarket.forEach(arr=>{arr.sort((a,b)=>a.observed_on.localeCompare(b.observed_on));for(let i=1;i<arr.length;i++){const old=Number(arr[i-1].modal_price),cur=Number(arr[i].modal_price);if(!Number.isFinite(old)||!Number.isFinite(cur)||old<=0)continue;const pct=(cur-old)/old*100,state=arr[i].admin1||"Unknown state";if(!states.has(state))states.set(state,{up:0,down:0,flat:0,changes:[],districts:new Set(),markets:new Set(),n:0});const s=states.get(state);s.changes.push(pct);s.districts.add(arr[i].admin2||"Unknown district");s.markets.add(arr[i].market_name||"Unknown market");s.n++;if(pct>0.00001)s.up++;else if(pct< -0.00001)s.down++;else s.flat++;}});
+ const data=[...states.entries()].map(([name,s])=>({...s,name,avg:s.changes.reduce((sum,x)=>sum+x,0)/s.changes.length,avgAbs:s.changes.reduce((sum,x)=>sum+Math.abs(x),0)/s.changes.length})).sort((a,b)=>b.avgAbs-a.avgAbs);
+ const totals=data.reduce((t,s)=>({n:t.n+s.n,up:t.up+s.up,down:t.down+s.down,flat:t.flat+s.flat}),{n:0,up:0,down:0,flat:0});
+ kpis.innerHTML='<div class="state-kpi"><small>States analyzed</small><strong>'+data.length+'</strong></div><div class="state-kpi"><small>Matched comparisons</small><strong>'+totals.n.toLocaleString('en-IN')+'</strong></div><div class="state-kpi"><small>Price increases</small><strong style="color:#218653">'+totals.up.toLocaleString('en-IN')+'</strong></div><div class="state-kpi"><small>Price decreases</small><strong style="color:#c64c43">'+totals.down.toLocaleString('en-IN')+'</strong></div>';
+ if(!data.length){cards.innerHTML='<div class="state-empty">No matching price history. Widen the dates or select All commodities.</div>';return;}
+ cards.innerHTML=data.map(s=>{const n=s.up+s.down+s.flat,up=n?s.up/n*360:0,down=n?s.down/n*360:0,clr=s.avg>=0?'#218653':'#c64c43',sign=s.avg>0?'+':'';return '<article class="state-card"><div class="state-ring" style="--up:'+up+'deg;--down:'+down+'deg"><div class="state-ring-center"><b style="--movement:'+clr+'">'+sign+s.avg.toFixed(2)+'%</b><small>avg. change</small></div></div><div><h4>'+safe(s.name)+'</h4><p class="counts"><span style="color:#218653">↑ '+s.up+'</span> · <span style="color:#c64c43">↓ '+s.down+'</span> · <span>↔ '+s.flat+'</span></p><p>'+s.districts.size+' districts · '+s.markets.size+' markets</p><p>'+n+' matched comparisons</p><button class="secondary stateSelectBtn" data-state="'+safe(s.name)+'">View districts</button></div></article>'}).join("");
+ cards.querySelectorAll(".stateSelectBtn").forEach(btn=>btn.addEventListener("click",()=>{$("chartState").value=btn.getAttribute("data-state");$("chartCommodity").value=$("stateDashCommodity").value;$("chartFrom").value=$("stateDashFrom").value;$("chartTo").value=$("stateDashTo").value;loadDistrictMovement();$("districtMovementPanel").scrollIntoView({behavior:"smooth",block:"start"});}));
+ }catch(e){cards.innerHTML='<div class="state-empty error">Dashboard error: '+safe(e.message)+'</div>';}
+}
+function initStateDashboard(){const sel=$("stateDashCommodity");if(sel)sel.innerHTML=$("commodity").innerHTML;const now=new Date(),from=new Date(now);from.setDate(from.getDate()-14);$("stateDashFrom").value=from.toISOString().slice(0,10);$("stateDashTo").value=now.toISOString().slice(0,10);$("openStateDashboard").addEventListener("click",()=>{$("stateDashboard").classList.add("open");runStateDashboard();$("stateDashboard").scrollIntoView({behavior:"smooth",block:"start"});});$("closeStateDashboard").addEventListener("click",()=>$("stateDashboard").classList.remove("open"));$("runStateDashboard").addEventListener("click",runStateDashboard);}
+
+async function loadDistrictMovement(){
+ const box=$("districtCircleChart"),summary=$("chartSummary");box.innerHTML='<div class="status">Loading price movements…</div>';summary.innerHTML='<span>Fetching observation history…</span>';
+ const params=new URLSearchParams({limit:"100",offset:"0"});const st=$("chartState").value.trim(),com=$("chartCommodity").value,from=$("chartFrom").value,to=$("chartTo").value;
+ if(st)params.set("state",st);if(com)params.set("commodity",com);if(from)params.set("from",from);if(to)params.set("to",to);params.set("type","wholesale");
+ try{
+  let all=[],total=0,offset=0;do{params.set("offset",String(offset));const res=await fetch(API+"/api/prices?"+params.toString());const payload=await res.json();if(!res.ok)throw new Error(payload.error||"Failed to load history");all=all.concat(payload.data||[]);total=payload.pagination?.total||0;offset+=100;}while(offset<total&&offset<2000);
+  const groups=new Map();all.forEach(r=>{if(r.modal_price==null||!r.observed_on)return;const key=[r.admin2||"Unknown district",r.market_name||"",r.commodity_key||r.commodity_name_raw||""].join("|");if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)});
+  const districts=new Map();let comparisons=0,upTotal=0,downTotal=0,flatTotal=0;
+  groups.forEach(arr=>{arr.sort((a,b)=>a.observed_on.localeCompare(b.observed_on));for(let i=1;i<arr.length;i++){const prev=Number(arr[i-1].modal_price),cur=Number(arr[i].modal_price);if(!Number.isFinite(prev)||!Number.isFinite(cur)||prev<=0)continue;const pct=((cur-prev)/prev)*100;const district=arr[i].admin2||"Unknown district";if(!districts.has(district))districts.set(district,{up:0,down:0,flat:0,changes:[],markets:new Set(),records:0});const d=districts.get(district);d.changes.push(pct);d.markets.add(arr[i].market_name||"Unknown market");d.records++;comparisons++;if(pct>0.00001){d.up++;upTotal++;}else if(pct< -0.00001){d.down++;downTotal++;}else{d.flat++;flatTotal++;}}});
+  if(!comparisons){summary.innerHTML='<span>No paired observations available for the selected filters and date range.</span>';box.innerHTML='<div class="status">Choose a wider date range or commodity/state to find consecutive market observations.</div>';return;}
+  const districtRows=[...districts.entries()].map(([name,d])=>({...d,name,avg:d.changes.reduce((s,v)=>s+v,0)/d.changes.length,abs:d.changes.reduce((s,v)=>s+Math.abs(v),0)/d.changes.length})).sort((a,b)=>b.abs-a.abs);
+  summary.innerHTML='<span><strong>'+comparisons.toLocaleString('en-IN')+'</strong> market comparisons</span><span><strong style="color:#23915b">'+upTotal+'</strong> increases</span><span><strong style="color:#df6157">'+downTotal+'</strong> decreases</span><span><strong>'+districtRows.length+'</strong> districts</span>'+(offset<total?'<span>Chart limited to first 2,000 observations; refine filters.</span>':'');
+  box.innerHTML=districtRows.map(d=>{const n=d.up+d.down+d.flat,upAngle=n?d.up/n*360:0,downAngle=n?d.down/n*360:0,sz=Math.min(156,Math.max(100,100+Math.sqrt(n)*5));const col=d.avg>=0?"#18834d":"#bd453c";const sign=d.avg>0?"+":"";return '<article class="district-card"><div class="price-bubble" style="--bubble-size:'+sz+'px;--up-angle:'+upAngle+'deg;--down-angle:'+downAngle+'deg"><div class="bubble-inner"><div class="bubble-change" style="--change-color:'+col+'">'+sign+d.avg.toFixed(2)+'%</div><div class="bubble-label">avg. change</div></div></div><div class="district-details"><h3>'+safe(d.name)+'</h3><p class="movement"><span style="color:#18834d">↑ '+d.up+'</span> · <span style="color:#bd453c">↓ '+d.down+'</span> · <span>↔ '+d.flat+'</span></p><p>'+d.markets.size+' market(s) compared</p><p>'+n+' price comparisons</p></div></article>'}).join("");
+ }catch(e){summary.innerHTML='<span class="error">Chart load failed: '+safe(e.message)+'</span>';box.innerHTML='<div class="status error">Unable to load chart data. Please retry.</div>';}
+}
+function initMovementChart(){
+ const select=$("chartCommodity");if(select)select.innerHTML=$("commodity").innerHTML;
+ const today=new Date(),end=today.toISOString().slice(0,10),start=new Date(today);start.setDate(start.getDate()-14);
+ $("chartFrom").value=start.toISOString().slice(0,10);$("chartTo").value=end;
+ $("chartApply").addEventListener("click",loadDistrictMovement);loadDistrictMovement();
+}
+
+$("apply").addEventListener("click",()=>{offset=0;loadPrices()});
+$("reset").addEventListener("click",()=>{$("state").value="";$("district").value="";$("commodity").value="";$("market").value="";$("from").value="";$("to").value="";$("priceType").value="wholesale";offset=0;loadPrices()});
+$("previous").addEventListener("click",()=>{offset=Math.max(0,offset-limit);loadPrices()});
+$("next").addEventListener("click",()=>{if(offset+limit<total){offset+=limit;loadPrices()}});
+$("year").textContent=new Date().getFullYear();loadLists().finally(()=>{loadPrices();initMovementChart();initStateDashboard();});
+})();
+</script>
+</body></html>
