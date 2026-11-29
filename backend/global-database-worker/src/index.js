@@ -266,7 +266,15 @@ async function handleApi(request, env, url) {
   if (url.pathname === "/api/import/check-duplicates") {
     if (request.method !== "POST") return { __status: 405, error: "Use POST for duplicate checks." };
     let body;
-    try { body = await request.json(); } catch { return { __status: 400, error: "Request body must be valid JSON." }; }
+    try {
+      const rawBody = await request.text();
+      if (new TextEncoder().encode(rawBody).byteLength > 65536) {
+        return { __status: 413, error: "Request body is too large." };
+      }
+      body = JSON.parse(rawBody);
+    } catch {
+      return { __status: 400, error: "Request body must be valid JSON." };
+    }
     const targets = {
       companies: { table: "global_companies", id: "company_id" },
       people: { table: "global_people", id: "person_id" },
