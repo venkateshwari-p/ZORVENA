@@ -589,7 +589,7 @@ function csvHasUnclosedQuote(input){
 }
 function validateCsv(input){
  const rows=parseCsvRows(input);if(!rows.length)return {total:0,valid:0,invalid:0,issues:["The CSV file is empty."]};
- const headers=rows[0].map(v=>v.trim().replace(/^\\uFEFF/,"").toLowerCase());
+ const headers=rows[0].map(v=>v.trim().replace(/^\uFEFF/,"").toLowerCase());
  if(csvHasUnclosedQuote(input))return {total:Math.max(0,rows.length-1),valid:0,invalid:Math.max(0,rows.length-1),issues:["The CSV contains an unclosed quotation mark."]};
  if(headers.some(h=>!h))return {total:Math.max(0,rows.length-1),valid:0,invalid:Math.max(0,rows.length-1),issues:["Empty column header found."]};
  if(new Set(headers).size!==headers.length)return {total:Math.max(0,rows.length-1),valid:0,invalid:Math.max(0,rows.length-1),issues:["Duplicate column headers found."]};
