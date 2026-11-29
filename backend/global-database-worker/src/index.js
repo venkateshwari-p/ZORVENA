@@ -208,19 +208,20 @@ async function handleApi(request, env, url) {
       "agri_subsectors",
       "company_divisions"
     ];
-    const checks = [];
-    for (const name of requiredTables) {
+    // Run independent table checks concurrently so one slow table does not
+    // make the entire health endpoint wait through six sequential query jobs.
+    const checks = await Promise.all(requiredTables.map(async name => {
       try {
         const rows = await runQuery(env, "SELECT COUNT(*) AS row_count FROM " + table(env, name));
-        checks.push({ table: name, status: "ok", row_count: Number(rows[0]?.row_count || 0) });
+        return { table: name, status: "ok", row_count: Number(rows[0]?.row_count || 0) };
       } catch (error) {
-        checks.push({
+        return {
           table: name,
           status: "error",
           detail: error instanceof Error ? error.message : "Unknown BigQuery error"
-        });
+        };
       }
-    }
+    }));
     const failed = checks.filter(check => check.status !== "ok");
     return {
       service: "ZORVENA Global Database API",
