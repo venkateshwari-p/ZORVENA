@@ -641,7 +641,7 @@ document.getElementById("downloadMappedCsv").addEventListener("click",()=>{const
 document.getElementById("csvFile").addEventListener("change",event=>{
  const file=event.target.files&&event.target.files[0];if(!file)return;
  const reader=new FileReader();reader.onload=()=>{
-  const content=String(reader.result||""),rows=parseCsvRows(content);currentCsvRows=rows;currentCsvHeaders=rows[0]||[];currentCsvTargetType=guessCsvTarget(currentCsvHeaders);
+  const content=String(reader.result||"").replace(/^\uFEFF/,""),rows=parseCsvRows(content);currentCsvRows=rows;currentCsvHeaders=rows[0]||[];currentCsvTargetType=guessCsvTarget(currentCsvHeaders);
   document.getElementById("previewTitle").textContent=file.name+" · "+Math.max(0,rows.length-1)+" data rows";
   document.getElementById("previewText").textContent=rows.slice(0,11).map(row=>row.join(" | ")).join("\n")+(rows.length>11?"\n… preview limited to first 10 data rows":"");
   document.getElementById("preview").classList.add("show");
