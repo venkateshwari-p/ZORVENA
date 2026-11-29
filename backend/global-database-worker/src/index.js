@@ -238,7 +238,7 @@ async function handleApi(request, env, url) {
       "company_divisions"
     ];
     // Run independent table checks concurrently so one slow table does not
-    // make the entire health endpoint wait through six sequential query jobs.
+    // make the entire health endpoint wait through eight sequential query jobs.
     const checks = await Promise.all(requiredTables.map(async name => {
       try {
         const rows = await runQuery(env, "SELECT COUNT(*) AS row_count FROM " + table(env, name));
