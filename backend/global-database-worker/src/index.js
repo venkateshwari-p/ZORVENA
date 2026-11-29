@@ -68,7 +68,6 @@ async function getGoogleAccessToken(env) {
   const assertion = await new SignJWT({ scope: BIGQUERY_SCOPE })
     .setProtectedHeader({ alg: "RS256", typ: "JWT" })
     .setIssuer(account.client_email)
-    .setSubject(account.client_email)
     .setAudience(account.token_uri || GOOGLE_TOKEN_URL)
     .setIssuedAt()
     .setExpirationTime("1h")
