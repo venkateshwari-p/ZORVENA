@@ -1263,6 +1263,8 @@ async function loadCompanies(reset=false,strict=false){
    const [healthResponse,overviewResponse,taxonomyResponse]=responses;
    const health=healthResponse.ok?await healthResponse.json():null;
    if(healthResponse.status===401||healthResponse.status===403){throw new Error("Worker rejected the admin token or dashboard origin (HTTP "+healthResponse.status+"). Check ADMIN_API_TOKEN and ALLOWED_ORIGIN in Cloudflare.");}
+   if(!healthResponse.ok){let detail="HTTP "+healthResponse.status;try{const j=await healthResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error("Database health check failed: "+detail);}
+   if(!health||!health.status){throw new Error("The Worker returned an invalid health-check response. Confirm the deployed Worker version.");}
    if(health?.status==="degraded"){
     const failed=(health.checks||[]).filter(item=>item.status!=="ok").map(item=>item.table+": "+(item.detail||"table access failed"));
     throw new Error("BigQuery table access check failed. "+failed.join(" | ")+" Check the service account BigQuery Job User role on the project and BigQuery Data Viewer access on the dataset.");
