@@ -173,7 +173,34 @@ async function runQuery(env, sql, parameters = []) {
   if (!data.jobComplete) {
     throw new Error("BigQuery query is still running after polling. Retry the request; the query job was created successfully.");
   }
-  return rowsToObjects(data);
+
+  // jobs.query and jobs.getQueryResults return only the first page. Follow
+  // pageToken so callers receive the complete result set, with a hard cap to
+  // prevent unexpectedly large responses from exhausting Worker memory.
+  const pages = [data];
+  const maxPages = 10;
+  const location = data.location || data.jobReference?.location;
+  const resultsUrl = jobId
+    ? "https://bigquery.googleapis.com/bigquery/v2/projects/" + project +
+      "/queries/" + encodeURIComponent(jobId)
+    : null;
+  while (pages[pages.length - 1].pageToken) {
+    if (!resultsUrl || pages.length >= maxPages) {
+      throw new Error("BigQuery returned more than " + (maxPages * 1000) +
+        " result rows. Narrow the query or request a smaller page.");
+    }
+    const pollUrl = new URL(resultsUrl);
+    pollUrl.searchParams.set("pageToken", pages[pages.length - 1].pageToken);
+    pollUrl.searchParams.set("maxResults", "1000");
+    pollUrl.searchParams.set("timeoutMs", "5000");
+    if (location) pollUrl.searchParams.set("location", location);
+    const nextPage = await readResponse(await fetch(pollUrl.toString(), { headers }));
+    if (!nextPage.jobComplete) {
+      throw new Error("BigQuery result pagination returned an incomplete page. Retry the request.");
+    }
+    pages.push(nextPage);
+  }
+  return pages.flatMap(rowsToObjects);
 }
 function intParam(value, fallback, max) {
   if (value === null || value === undefined || value === "") return fallback;
