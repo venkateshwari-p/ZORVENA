@@ -203,6 +203,8 @@ async function handleApi(request, env, url) {
     const requiredTables = [
       "global_companies",
       "global_people",
+      "company_sources",
+      "person_sources",
       "agri_sectors",
       "agri_industries",
       "agri_subsectors",
