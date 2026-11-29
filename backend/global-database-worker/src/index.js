@@ -7,7 +7,7 @@ let cachedGoogleToken = null;
 function cors(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
@@ -158,6 +158,28 @@ async function handleApi(request, env, url) {
   if (url.pathname === "/health") {
     const rows = await runQuery(env, "SELECT 1 AS connected");
     return { service: "ZORVENA Global Database API", status: Number(rows[0]?.connected) === 1 ? "ready" : "error", database: env.DATASET_ID, mode: "read-only" };
+  }
+
+  if (url.pathname === "/api/import/check-duplicates") {
+    if (request.method !== "POST") return { __status: 405, error: "Use POST for duplicate checks." };
+    let body;
+    try { body = await request.json(); } catch { return { __status: 400, error: "Request body must be valid JSON." }; }
+    const targets = {
+      companies: { table: "global_companies", id: "company_id" },
+      people: { table: "global_people", id: "person_id" },
+      sources: { table: "company_sources", id: "company_source_id" },
+      person_sources: { table: "person_sources", id: "person_source_id" }
+    };
+    const target = targets[body?.target];
+    if (!target) return { __status: 400, error: "Unsupported import target." };
+    if (!Array.isArray(body?.ids) || body.ids.length < 1 || body.ids.length > 500) return { __status: 400, error: "Provide between 1 and 500 record IDs per check." };
+    const ids = [...new Set(body.ids.map(value => typeof value === "string" ? value.trim() : ""))];
+    if (ids.some(value => !value || value.length > 128)) return { __status: 400, error: "Every record ID must be a non-empty string of at most 128 characters." };
+    const params = ids.map((value, index) => ({ name: "id" + index, type: "STRING", value }));
+    const inList = params.map(parameter => "@" + parameter.name).join(", ");
+    const sql = "SELECT " + target.id + " AS record_id FROM " + table(env, target.table) + " WHERE " + target.id + " IN (" + inList + ")";
+    const rows = await runQuery(env, sql, params);
+    return { data: { target: body.target, checked: ids.length, existing_ids: rows.map(row => String(row.record_id)), duplicate_count: rows.length, read_only: true } };
   }
 
   if (url.pathname === "/api/schema") {
@@ -325,9 +347,11 @@ export default {
       return new Response(null, { status: 204, headers: cors(allowedOrigin) });
     }
 
-    if (request.method !== "GET") {
-      return json({ error: "Method not allowed" }, 405, allowedOrigin);
-    }
+    const url = new URL(request.url);
+    const isDuplicateCheck = url.pathname === "/api/import/check-duplicates";
+    if (request.method !== "GET" && !(isDuplicateCheck && request.method === "POST")) return json({ error: "Method not allowed" }, 405, allowedOrigin);
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (isDuplicateCheck && contentLength > 65536) return json({ error: "Request body is too large." }, 413, allowedOrigin);
 
     const authorization = request.headers.get("Authorization") || "";
     const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
@@ -335,11 +359,12 @@ export default {
       return json({ error: "Unauthorized. Enter the database API access token." }, 401, allowedOrigin);
     }
 
-    const url = new URL(request.url);
     try {
       const result = await handleApi(request, env, url);
-      if (!result) return json({ error: "Not found", available_endpoints: ["/health", "/api/overview", "/api/schema", "/api/taxonomy", "/api/suggestions", "/api/companies", "/api/people", "/api/sources"] }, 404, allowedOrigin);
-      return json(result, 200, allowedOrigin);
+      if (!result) return json({ error: "Not found", available_endpoints: ["/health", "/api/overview", "/api/schema", "/api/taxonomy", "/api/suggestions", "/api/companies", "/api/people", "/api/sources", "/api/import/check-duplicates"] }, 404, allowedOrigin);
+      const status = result.__status || 200;
+      if (result.__status) delete result.__status;
+      return json(result, status, allowedOrigin);
     } catch (error) {
       return json({
         error: "Database request failed",
