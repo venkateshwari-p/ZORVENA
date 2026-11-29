@@ -97,8 +97,8 @@ async function getGoogleAccessToken(env) {
 
 async function runQuery(env, sql, parameters = []) {
   const accessToken = await getGoogleAccessToken(env);
-  const endpoint = "https://bigquery.googleapis.com/bigquery/v2/projects/" +
-    encodeURIComponent(env.PROJECT_ID) + "/queries";
+  const project = encodeURIComponent(env.PROJECT_ID);
+  const endpoint = "https://bigquery.googleapis.com/bigquery/v2/projects/" + project + "/queries";
 
   const queryParameters = parameters.map(parameter => ({
     name: parameter.name,
@@ -106,34 +106,65 @@ async function runQuery(env, sql, parameters = []) {
     parameterValue: { value: parameter.value }
   }));
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + accessToken,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      query: sql,
-      useLegacySql: false,
-      parameterMode: "NAMED",
-      queryParameters,
-      timeoutMs: 10000,
-      maxResults: 1000
-    })
-  });
+  const headers = {
+    "Authorization": "Bearer " + accessToken,
+    "Content-Type": "application/json"
+  };
+  const requestBody = {
+    query: sql,
+    useLegacySql: false,
+    parameterMode: "NAMED",
+    queryParameters,
+    timeoutMs: 10000,
+    maxResults: 1000
+  };
 
-  const data = await response.json();
-  if (!response.ok) {
-    const reason = data.error?.errors?.[0]?.reason || "";
-    const message = data.error?.message || "BigQuery query failed.";
-    throw new Error(reason + (reason ? ": " : "") + message);
+  async function readResponse(response) {
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("BigQuery returned an unreadable response (HTTP " + response.status + ").");
+    }
+    if (!response.ok) {
+      const reason = data.error?.errors?.[0]?.reason || "";
+      const message = data.error?.message || "BigQuery query failed.";
+      throw new Error(reason + (reason ? ": " : "") + message);
+    }
+    if (data.errorResult?.message) {
+      throw new Error(data.errorResult.message);
+    }
+    return data;
   }
+
+  let data = await readResponse(await fetch(endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(requestBody)
+  }));
+
+  // jobs.query can return jobComplete=false after its timeout. The job has
+  // still been created; poll getQueryResults instead of incorrectly treating
+  // a normal asynchronous completion as a failed database connection.
+  const jobId = data.jobReference?.jobId;
+  if (!data.jobComplete && jobId) {
+    const location = data.location || data.jobReference?.location;
+    const resultsUrl = "https://bigquery.googleapis.com/bigquery/v2/projects/" +
+      project + "/queries/" + encodeURIComponent(jobId);
+    for (let attempt = 0; attempt < 3 && !data.jobComplete; attempt++) {
+      const pollUrl = new URL(resultsUrl);
+      pollUrl.searchParams.set("timeoutMs", "5000");
+      pollUrl.searchParams.set("maxResults", "1000");
+      if (location) pollUrl.searchParams.set("location", location);
+      data = await readResponse(await fetch(pollUrl.toString(), { headers }));
+    }
+  }
+
   if (!data.jobComplete) {
-    throw new Error("BigQuery query is still running. Retry the request in a moment.");
+    throw new Error("BigQuery query is still running after polling. Retry the request; the query job was created successfully.");
   }
   return rowsToObjects(data);
 }
-
 function intParam(value, fallback, max) {
   if (value === null || value === undefined || value === "") return fallback;
   const number = Number(value);
