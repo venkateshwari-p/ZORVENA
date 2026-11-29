@@ -38,7 +38,7 @@ footer{padding:25px 0;margin-top:35px;background:#032718;color:#d5e4d8;font-size
 .state-analysis-wrap{margin:10px 0 18px}.state-analysis-btn{display:inline-flex;align-items:center;gap:8px;background:#0b6b3b;color:white;padding:12px 17px;border-radius:10px;box-shadow:0 5px 14px #0b6b3b20}.state-dashboard{display:none;margin-top:15px;padding:18px;border:1px solid #d9e7da;border-radius:14px;background:#f8fbf7}.state-dashboard.open{display:block}.state-dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.state-dash-head h3{font:800 1.2rem Manrope,sans-serif;color:var(--forest);margin:0}.state-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.state-kpi{background:white;border:1px solid var(--line);border-radius:11px;padding:12px}.state-kpi small{display:block;color:var(--muted);font-size:.75rem}.state-kpi strong{display:block;font:800 1.25rem Manrope,sans-serif;margin-top:3px;color:var(--forest)}.state-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px}.state-card{background:white;border:1px solid var(--line);border-radius:13px;padding:14px;display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:center}.state-ring{width:90px;height:90px;border-radius:50%;background:conic-gradient(#24935b 0 var(--up),#dd5e54 var(--up) calc(var(--up) + var(--down)),#b8c5bc calc(var(--up) + var(--down)) 360deg);padding:6px;display:grid;place-items:center}.state-ring-center{border-radius:50%;background:white;width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}.state-ring-center b{font:800 .9rem Manrope;color:var(--movement)}.state-ring-center small{font-size:.62rem;color:var(--muted)}.state-card h4{font:700 .92rem Manrope;margin:0 0 6px;color:var(--forest)}.state-card p{margin:3px 0;font-size:.76rem;color:var(--muted)}.state-card .counts{font-weight:700}.state-card button{padding:7px 10px;margin-top:7px;font-size:.76rem}.state-dash-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0}.state-dash-filters .field{flex:1;min-width:150px}.state-empty{padding:20px;color:var(--muted);text-align:center;background:white;border:1px dashed var(--line);border-radius:10px}@media(max-width:650px){.state-kpis{grid-template-columns:repeat(2,1fr)}.state-card{grid-template-columns:78px 1fr}.state-ring{width:78px;height:78px}}</style>
 </head>
 <body>
-<header><div class="wrap top"><a class="brand" href="../index.html">ZORVENA<span>MARKET INTELLIGENCE</span></a><nav class="nav"><a href="../index.html">Home</a><a href="../agriai.html">AgriAI</a><a href="import.html">Data Import</a></nav></div></header>
+<header><div class="wrap top"><a class="brand" href="../index.html">ZORVENA<span>MARKET INTELLIGENCE</span></a><nav class="nav"><a href="../index.html">Home</a><a href="../agriai.html">AgriAI</a><a href="analysis.html">Price Analysis</a><a href="import.html">Data Import</a></nav></div></header>
 <main class="wrap">
 <section class="hero"><div class="eyebrow">Agricultural market data</div><h1>Market Intelligence</h1><p>Explore wholesale market observations by commodity, state, district and date. Data is attributed to its original source and shown in the unit supplied by the source.</p></section>
 <section class="stats" aria-label="Market data summary">
@@ -60,34 +60,7 @@ footer{padding:25px 0;margin-top:35px;background:#032718;color:#d5e4d8;font-size
 <div class="actions"><button id="apply">Apply filters</button><button id="reset" class="secondary">Reset</button><span id="filterStatus" class="note"></span></div>
 </section>
 
-<section class="panel" id="districtMovementPanel">
-<h2>District-wise daily price movement</h2>
-<div class="state-analysis-wrap"><button id="openStateDashboard" class="state-analysis-btn">▦ Analyze State-wise <span aria-hidden="true">→</span></button>
-<div id="stateDashboard" class="state-dashboard">
-<div class="state-dash-head"><h3>State-wise Market Movement Dashboard</h3><button id="closeStateDashboard" class="secondary">Hide dashboard</button></div>
-<p style="color:var(--muted);font-size:.83rem;margin:5px 0">Compare reported wholesale price movements across states. State summaries are based on matched market + commodity observations.</p>
-<div class="state-dash-filters">
-<div class="field"><label for="stateDashCommodity">Commodity</label><select id="stateDashCommodity"><option value="">All commodities</option></select></div>
-<div class="field"><label for="stateDashFrom">From date</label><input type="date" id="stateDashFrom"></div>
-<div class="field"><label for="stateDashTo">To date</label><input type="date" id="stateDashTo"></div>
-<button id="runStateDashboard">Analyze</button>
-</div>
-<div class="state-kpis" id="stateDashKpis"><div class="state-kpi"><small>States analyzed</small><strong>—</strong></div><div class="state-kpi"><small>Matched comparisons</small><strong>—</strong></div><div class="state-kpi"><small>Increases</small><strong>—</strong></div><div class="state-kpi"><small>Decreases</small><strong>—</strong></div></div>
-<div id="stateDashCards" class="state-cards"><div class="state-empty">Click “Analyze State-wise” to load the dashboard.</div></div>
-</div></div>
-<p style="color:var(--muted);font-size:.84rem;margin:-7px 0 14px">Compare modal prices for the same commodity and market across reported observation dates. District circles summarize increases and decreases.</p>
-<div class="chart-controls">
-<div class="field"><label for="chartState">State</label><input id="chartState" placeholder="All states" list="states"></div>
-<div class="field"><label for="chartCommodity">Commodity</label><select id="chartCommodity"><option value="">All commodities</option></select></div>
-<div class="field"><label for="chartFrom">From date</label><input id="chartFrom" type="date"></div>
-<div class="field"><label for="chartTo">To date</label><input id="chartTo" type="date"></div>
-<button id="chartApply">Update chart</button>
-</div>
-<div class="chart-summary" id="chartSummary"><span>Preparing chart data…</span></div>
-<div class="chart-legend"><span><i class="legend-dot" style="background:#23915b"></i>Price increased</span><span><i class="legend-dot" style="background:#df6157"></i>Price decreased</span><span><i class="legend-dot" style="background:#b6c5bb"></i>No change</span></div>
-<div id="districtCircleChart" class="circle-grid"><div class="status">Loading district price movements…</div></div>
-<div class="notice">Percentage change is calculated from modal price per market and commodity between the previous available and current observation dates. Observation dates may skip calendar days; this is not a guaranteed daily quote.</div>
-</section>
+<section class="panel"><h2>Price analysis</h2><p>District-wise price movement circles and state-level comparisons are now available on a dedicated analysis page.</p><div class="actions"><a href="analysis.html"><button type="button">Open Price Analysis →</button></a></div></section>
 
 <section class="panel">
 <div class="meta"><div id="resultCount">Loading market records…</div><div>Prices shown in ₹ per quintal unless noted</div></div>
