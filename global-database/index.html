@@ -1259,9 +1259,16 @@ async function loadCompanies(reset=false,strict=false){
   if(!token){message.textContent="Enter your admin API token to continue.";return;}
   const headers={Authorization:"Bearer "+token};$("submitConnect").disabled=true;$("submitConnect").textContent="Connecting…";message.textContent="Checking credentials and loading database data…";
   try{
-   const responses=await Promise.all([fetch(API_BASE+"/api/overview",{headers}),fetch(API_BASE+"/api/taxonomy",{headers})]);
-   for(const res of responses)if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
-   const [ov,tx]=await Promise.all(responses.map(x=>x.json()));if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
+   const responses=await Promise.all([fetch(API_BASE+"/health",{headers}),fetch(API_BASE+"/api/overview",{headers}),fetch(API_BASE+"/api/taxonomy",{headers})]);
+   const [healthResponse,overviewResponse,taxonomyResponse]=responses;
+   const health=healthResponse.ok?await healthResponse.json():null;
+   if(healthResponse.status===401||healthResponse.status===403){throw new Error("Worker rejected the admin token or dashboard origin (HTTP "+healthResponse.status+"). Check ADMIN_API_TOKEN and ALLOWED_ORIGIN in Cloudflare.");}
+   if(health?.status==="degraded"){
+    const failed=(health.checks||[]).filter(item=>item.status!=="ok").map(item=>item.table+": "+(item.detail||"table access failed"));
+    throw new Error("BigQuery table access check failed. "+failed.join(" | ")+" Check the service account BigQuery Job User role on the project and BigQuery Data Viewer access on the dataset.");
+   }
+   for(const res of [overviewResponse,taxonomyResponse])if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
+   const [ov,tx]=await Promise.all([overviewResponse.json(),taxonomyResponse.json()]);if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
    try{const schemaResponse=await fetch(API_BASE+"/api/schema",{headers});if(!schemaResponse.ok){let detail="HTTP "+schemaResponse.status;try{const j=await schemaResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}const schemaResult=await schemaResponse.json();if(!schemaResult.data)throw new Error("Unexpected schema response format");renderLiveSchema(schemaResult.data);}
    catch(schemaError){$("liveSchemaStatus").textContent="Schema inspection unavailable";$("liveSchemaRows").innerHTML="";const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="The main database connection is available, but schema inspection failed: "+schemaError.message;tr.appendChild(td);$("liveSchemaRows").appendChild(tr);$("liveSchemaCounts").innerHTML="";}
    const counts=ov.data,stats=document.querySelectorAll("#view-overview .stats .stat strong");
