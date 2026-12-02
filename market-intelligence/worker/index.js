@@ -243,15 +243,17 @@ async function collectAgmarknetDaily(env) {
       recordsSeen += records.length;
       for (let start = 0; start < records.length; start += 50) {
         const batch = records.slice(start, start + 50);
+        const internalImportEnv = Object.create(env);
+        internalImportEnv.IMPORT_TOKEN = env.IMPORT_TOKEN || "scheduled-internal-import";
         const importRequest = new Request("https://internal.invalid/admin/import/agmarknet", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": "Bearer " + env.IMPORT_TOKEN
+            "Authorization": "Bearer " + internalImportEnv.IMPORT_TOKEN
           },
           body: JSON.stringify({ records: batch })
         });
-        const imported = await importAgmarknet(importRequest, env);
+        const imported = await importAgmarknet(importRequest, internalImportEnv);
         const result = await imported.json();
         if (!imported.ok) {
           throw new Error(result.detail || result.error || "D1 import batch failed");
