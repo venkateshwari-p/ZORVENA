@@ -1,5 +1,6 @@
 const ALLOWED_ORIGIN = "https://venkateshwari-p.github.io";
 const AGMARKNET_SOURCE_URL = "https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi";
+const AGMARKNET_API_URL = "https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -213,7 +214,7 @@ async function collectAgmarknetDaily(env) {
 
   try {
     for (let page = 0; page < maxPages; page++) {
-      const apiUrl = new URL(AGMARKNET_SOURCE_URL.replace("www.data.gov.in/resource/", "api.data.gov.in/resource/"));
+      const apiUrl = new URL(AGMARKNET_API_URL);
       apiUrl.searchParams.set("api-key", env.DATA_GOV_IN_API_KEY);
       apiUrl.searchParams.set("format", "json");
       apiUrl.searchParams.set("limit", String(pageSize));
