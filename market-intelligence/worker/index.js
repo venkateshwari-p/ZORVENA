@@ -268,13 +268,16 @@ async function collectAgmarknetDaily(env) {
     }
 
     const capped = totalAvailable !== null && offset < totalAvailable;
-    const status = capped || validationErrorCount > 0 ? "partial" : "success";
+    const fetchedAllReportedRecords = totalAvailable !== null && recordsSeen === totalAvailable && !capped;
+    const status = fetchedAllReportedRecords && validationErrorCount === 0 ? "success" : "partial";
     const finishedAt = new Date().toISOString();
     const summary = capped
       ? "Safety page limit reached; more records remain. " + validationErrorCount + " validation errors."
-      : validationErrorCount > 0
-        ? validationErrorCount + " records failed validation."
-        : null;
+      : !fetchedAllReportedRecords
+        ? "API reported " + totalAvailable + " records, but " + recordsSeen + " were fetched. Collection is provisional."
+        : validationErrorCount > 0
+          ? validationErrorCount + " records failed validation."
+          : null;
 
     await env.DB.prepare(
       "UPDATE collection_runs SET finished_at = ?, status = ?, records_seen = ?, records_inserted = ?, records_skipped = ?, error_summary = ? WHERE id = ?"
@@ -284,7 +287,7 @@ async function collectAgmarknetDaily(env) {
       "UPDATE data_sources SET last_checked_at = ? WHERE source_key = 'india_agmarknet_ogd'"
     ).bind(finishedAt).run();
 
-    return { status, run_id: runId, pages_fetched: pagesFetched, total_available: totalAvailable, records_seen: recordsSeen, records_inserted: recordsInserted, records_skipped: recordsSkipped, validation_errors: validationErrorCount };
+    return { status, run_id: runId, pages_fetched: pagesFetched, total_available: totalAvailable, records_seen: recordsSeen, records_inserted: recordsInserted, records_skipped: recordsSkipped, validation_errors: validationErrorCount, reported_total_matched: fetchedAllReportedRecords };
   } catch (error) {
     const finishedAt = new Date().toISOString();
     await env.DB.prepare(
