@@ -190,7 +190,115 @@ async function importAgmarknet(request, env) {
   }
 }
 
+
+async function collectAgmarknetDaily(env) {
+  if (!env.DB) throw new Error("D1 binding DB is missing");
+  if (!env.DATA_GOV_IN_API_KEY) throw new Error("DATA_GOV_IN_API_KEY secret is missing");
+
+  const startedAt = new Date().toISOString();
+  const runInsert = await env.DB.prepare(
+    "INSERT INTO collection_runs (source_key, started_at, status) VALUES ('india_agmarknet_ogd', ?, 'running')"
+  ).bind(startedAt).run();
+  const runId = runInsert.meta?.last_row_id;
+
+  let recordsSeen = 0;
+  let recordsInserted = 0;
+  let recordsSkipped = 0;
+  let validationErrorCount = 0;
+  let totalAvailable = null;
+  let offset = 0;
+  const pageSize = 100;
+  const maxPages = 100;
+  let pagesFetched = 0;
+
+  try {
+    for (let page = 0; page < maxPages; page++) {
+      const apiUrl = new URL(AGMARKNET_SOURCE_URL.replace("www.data.gov.in/resource/", "api.data.gov.in/resource/"));
+      apiUrl.searchParams.set("api-key", env.DATA_GOV_IN_API_KEY);
+      apiUrl.searchParams.set("format", "json");
+      apiUrl.searchParams.set("limit", String(pageSize));
+      apiUrl.searchParams.set("offset", String(offset));
+
+      const response = await fetch(apiUrl.toString(), {
+        headers: { "Accept": "application/json" }
+      });
+      if (!response.ok) throw new Error("data.gov.in returned HTTP " + response.status);
+      const payload = await response.json();
+      if (payload.status && payload.status !== "ok") {
+        throw new Error("data.gov.in API status: " + String(payload.status));
+      }
+      if (!Array.isArray(payload.records)) {
+        throw new Error("data.gov.in response did not contain a records array");
+      }
+
+      if (totalAvailable === null) {
+        totalAvailable = Number(payload.total);
+        if (!Number.isFinite(totalAvailable) || totalAvailable < 0) {
+          throw new Error("data.gov.in returned an invalid total record count");
+        }
+      }
+
+      const records = payload.records;
+      pagesFetched++;
+      recordsSeen += records.length;
+      for (let start = 0; start < records.length; start += 50) {
+        const batch = records.slice(start, start + 50);
+        const importRequest = new Request("https://internal.invalid/admin/import/agmarknet", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + env.IMPORT_TOKEN
+          },
+          body: JSON.stringify({ records: batch })
+        });
+        const imported = await importAgmarknet(importRequest, env);
+        const result = await imported.json();
+        if (!imported.ok) {
+          throw new Error(result.detail || result.error || "D1 import batch failed");
+        }
+        recordsInserted += Number(result.inserted || 0);
+        recordsSkipped += Number(result.skipped || 0);
+        validationErrorCount += (result.validation_errors || []).length;
+      }
+
+      offset += records.length;
+      if (records.length === 0 || offset >= totalAvailable || records.length < pageSize) break;
+    }
+
+    const capped = totalAvailable !== null && offset < totalAvailable;
+    const status = capped || validationErrorCount > 0 ? "partial" : "success";
+    const finishedAt = new Date().toISOString();
+    const summary = capped
+      ? "Safety page limit reached; more records remain. " + validationErrorCount + " validation errors."
+      : validationErrorCount > 0
+        ? validationErrorCount + " records failed validation."
+        : null;
+
+    await env.DB.prepare(
+      "UPDATE collection_runs SET finished_at = ?, status = ?, records_seen = ?, records_inserted = ?, records_skipped = ?, error_summary = ? WHERE id = ?"
+    ).bind(finishedAt, status, recordsSeen, recordsInserted, recordsSkipped, summary, runId).run();
+
+    await env.DB.prepare(
+      "UPDATE data_sources SET last_checked_at = ? WHERE source_key = 'india_agmarknet_ogd'"
+    ).bind(finishedAt).run();
+
+    return { status, run_id: runId, pages_fetched: pagesFetched, total_available: totalAvailable, records_seen: recordsSeen, records_inserted: recordsInserted, records_skipped: recordsSkipped, validation_errors: validationErrorCount };
+  } catch (error) {
+    const finishedAt = new Date().toISOString();
+    await env.DB.prepare(
+      "UPDATE collection_runs SET finished_at = ?, status = 'failed', records_seen = ?, records_inserted = ?, records_skipped = ?, error_summary = ? WHERE id = ?"
+    ).bind(finishedAt, recordsSeen, recordsInserted, recordsSkipped, String(error?.message || error).slice(0, 1000), runId).run();
+    throw error;
+  }
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(collectAgmarknetDaily(env).catch(error => {
+      console.error("ZORVENA daily AGMARKNET collection failed:", error);
+    }));
+  },
+
   async fetch(request, env) {
     const requestOrigin = request.headers.get("Origin") || "";
     if (requestOrigin && requestOrigin !== ALLOWED_ORIGIN) {
