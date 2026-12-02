@@ -24,7 +24,9 @@ function validDate(value) {
 function normalizeArrivalDate(value) {
   const input = String(value || "").trim();
   let year, month, day;
-  let match = input.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  // data.gov.in AGMARKNET commonly returns dates as DD/MM/YYYY.
+  // Also accept DD-MM-YYYY and ISO YYYY-MM-DD.
+  let match = input.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
   if (match) {
     day = Number(match[1]); month = Number(match[2]); year = Number(match[3]);
   } else {
