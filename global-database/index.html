@@ -1267,7 +1267,7 @@ async function loadCompanies(reset=false,strict=false){
    if(!health||!health.status){throw new Error("The Worker returned an invalid health-check response. Confirm the deployed Worker version.");}
    if(health?.status==="degraded"){
     const failed=(health.checks||[]).filter(item=>item.status!=="ok").map(item=>item.table+": "+(item.detail||"table access failed"));
-    throw new Error("Supabase table access check failed. "+failed.join(" | ")+" Check the service account Supabase Job User role on the project and Supabase Data Viewer access on the dataset.");
+    throw new Error("Supabase table access check failed. "+failed.join(" | ")+" Check SUPABASE_URL, SUPABASE_SECRET_KEY and the public table names in the Cloudflare Worker.");
    }
    for(const res of [overviewResponse,taxonomyResponse])if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
    const [ov,tx]=await Promise.all([overviewResponse.json(),taxonomyResponse.json()]);if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
