@@ -674,7 +674,7 @@ document.getElementById("csvFile").addEventListener("change",event=>{
  function renderLiveSchema(report){
   const status=$("liveSchemaStatus"),countsHost=$("liveSchemaCounts"),body=$("liveSchemaRows");
   const counts=report?.counts||[],columns=report?.columns||[];
-  liveSchemaTemplateColumns={};columns.forEach(col=>{const typeMap={global_companies:"companies",global_people:"people",company_sources:"sources",person_sources:"person_sources"};const key=typeMap[col.table_name];if(key)(liveSchemaTemplateColumns[key]||(liveSchemaTemplateColumns[key]=[])).push({name:col.column_name,type:col.data_type,nullable:col.is_nullable,position:Number(col.ordinal_position||0)});});Object.values(liveSchemaTemplateColumns).forEach(list=>list.sort((a,b)=>a.position-b.position));
+  liveSchemaTemplateColumns={};columns.forEach(col=>{const typeMap={companies:"companies",people:"people",industries:"industries",sources:"sources",import_batches:"import_batches"};const key=typeMap[col.table_name];if(key)(liveSchemaTemplateColumns[key]||(liveSchemaTemplateColumns[key]=[])).push({name:col.column_name,type:col.data_type,nullable:col.is_nullable,position:Number(col.ordinal_position||0)});});Object.values(liveSchemaTemplateColumns).forEach(list=>list.sort((a,b)=>a.position-b.position));
   countsHost.innerHTML="";
   counts.forEach(item=>{const card=document.createElement("article");card.className="stat";const label=document.createElement("div");label.className="stat-top";label.textContent=item.table_name;const value=document.createElement("strong");value.textContent=Number(item.row_count||0).toLocaleString();card.append(label,value);countsHost.appendChild(card);});
   body.innerHTML="";
@@ -683,7 +683,7 @@ document.getElementById("csvFile").addEventListener("change",event=>{
   status.textContent=columns.length+" columns · read-only";
   const compare=$("schemaTemplateCompare"),out=$("schemaCompareBody");
   if(typeof templates==="undefined"){compare.style.display="none";return;}
-  const mapping={global_companies:"companies",global_people:"people",company_sources:"sources",person_sources:"person_sources"};
+  const mapping={companies:"companies",people:"people",industries:"industries",sources:"sources",import_batches:"import_batches"};
   const groups={};columns.forEach(col=>(groups[col.table_name]||(groups[col.table_name]=[])).push(col.column_name));
   out.innerHTML="";
   Object.entries(mapping).forEach(([tableName,type])=>{
