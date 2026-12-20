@@ -183,7 +183,7 @@ async function handleApi(request, env, url) {
   }
 
   if (url.pathname === "/api/companies") {
-    const params = { select: "id,company_name,country,state_region,city,website,linkedin_url,sector_id,industry_id,subsector_id,division_summary,business_type,products_services,trade_activity,verification_status,source_url,last_verified_at,employee_range,company_type,legal_name,description" };
+    const params = { select: "*" };
     addTextSearch(params, url.searchParams, ["company_name","website"]);
     for (const key of ["country","sector_id","industry_id","subsector_id","business_type","verification_status"]) addEq(params, url.searchParams, key);
     const { limit, offset, range } = rangeFor(url);
@@ -191,13 +191,14 @@ async function handleApi(request, env, url) {
     const result = await sbRequest(env, "companies", params, { range, count: true });
     const data = result.data.map(r => ({
       ...r, company_id: r.id, official_website: r.website,
+      public_contact_details: [r.public_email, r.public_phone].filter(Boolean).join(" · "),
       company_name: r.company_name || r.legal_name || "(Unnamed company)"
     }));
     return { data, pagination: { total: result.total ?? data.length, limit, offset } };
   }
 
   if (url.pathname === "/api/people") {
-    const params = { select: "id,company_id,full_name,job_title,department,country,linkedin_url,work_email,business_phone,contact_location,decision_role,purchasing_responsibility,product_interest,verification_status,outreach_permission_status" };
+    const params = { select: "*" };
     addTextSearch(params, url.searchParams, ["full_name","job_title"]);
     for (const key of ["company_id","purchasing_responsibility","product_interest","country","department","decision_role","verification_status","outreach_permission_status"]) addEq(params, url.searchParams, key);
     const { limit, offset, range } = rangeFor(url);
@@ -209,7 +210,7 @@ async function handleApi(request, env, url) {
     const companyMap = new Map(companies.map(c => [String(c.id), c.company_name || c.legal_name || ""]));
     const data = result.data.map(r => ({
       ...r, person_id: r.id, company_name: companyMap.get(String(r.company_id)) || "",
-      linkedin_profile: r.linkedin_url, business_email: r.work_email
+      linkedin_profile: r.linkedin_url, business_email: r.work_email, contact_source: r.source_url
     }));
     return { data, pagination: { total: result.total ?? data.length, limit, offset } };
   }
