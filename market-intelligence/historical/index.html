@@ -24,7 +24,7 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 <body>
 <header><div class="wrap top"><a class="brand" href="../../index.html">ZORVENA<span>HISTORICAL MARKET INTELLIGENCE</span></a><nav class="nav"><a href="../../index.html">Home</a><a href="../">Live Market Intelligence</a><a href="../analysis.html">Price Analysis</a></nav></div></header>
 <main class="wrap">
-<section class="hero"><div class="eyebrow">Preserved market records · India</div><h1>Historical Market Intelligence</h1><p>Explore the preserved AGMARKNET wholesale market-price dataset maintained separately from ZORVENA's current market collection. This historical archive is kept read-only to protect the imported records.</p></section>
+<section class="hero"><div class="eyebrow">Preserved market records · India</div><span class="badge" style="margin:0 0 10px">UNDER DEVELOPMENT</span><h1>Historical Market Intelligence</h1><p>Explore the preserved AGMARKNET wholesale market-price dataset maintained separately from ZORVENA's current market collection. This historical archive is kept read-only to protect the imported records.</p></section>
 <div class="grid" aria-label="Historical archive summary">
 <div class="card"><small>Imported price observations</small><strong id="observations">389,169</strong></div>
 <div class="card"><small>Commodities</small><strong id="commodities">347</strong></div>
@@ -32,7 +32,7 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 <div class="card"><small>Latest verified date</small><strong id="newest">20 Dec 2026</strong></div>
 </div>
 <section class="panel">
-<h2>Browse historical price observations</h2>
+<h2>Browse historical price observations</h2><p class="status"><strong>Under development:</strong> Historical archive browsing is being refined. Search availability may be temporarily limited while the read-only archive service and quota handling are improved.</p>
 <p>Search the preserved archive by observation date and market details. Each request is limited to 31 calendar days and returns at most 100 rows.</p>
 <div class="filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0">
 <label>From date<input id="histFrom" type="date" value="2026-12-01" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
@@ -48,7 +48,7 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 <div class="notice">Use a maximum 31-day date range. Results are paginated to protect the archive's Cloudflare D1 Free quota. Commodity filter accepts the stored commodity key or exact value.</div>
 </section>
 <section class="panel">
-<span class="badge">Separate read-only archive</span>
+<span class="badge">Under development · Separate read-only archive</span>
 <h2>About this historical dataset</h2>
 <p>The archive is a preserved snapshot imported from ZORVENA's Market Intelligence database. It is separate from the live database, which continues to serve current market observations.</p>
 <p id="connection" class="status" role="status">Checking archive service status…</p>
