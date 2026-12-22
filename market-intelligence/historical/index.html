@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073d22">
+<meta name="description" content="Explore ZORVENA's preserved historical AGMARKNET wholesale market dataset.">
+<title>ZORVENA | Historical Market Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--forest:#073d25;--green:#167345;--gold:#c9a64f;--ink:#193629;--muted:#65776c;--paper:#f5f8f3;--line:#e0e9df}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "DM Sans",sans-serif}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 36px));margin:auto}
+header{background:linear-gradient(115deg,#032b19,#0a5631);color:white;padding:18px 0}.top{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.brand{font:800 1.05rem Manrope,sans-serif;letter-spacing:.13em}.brand span{display:block;font:500 .72rem "DM Sans",sans-serif;letter-spacing:.04em;color:#cfe2d2}.nav{display:flex;gap:20px;flex-wrap:wrap;font-size:.9rem;color:#e4f0e6}
+.hero{padding:58px 0 30px}.eyebrow{color:var(--green);font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.hero h1{font:800 clamp(2.1rem,5vw,3.5rem)/1.1 Manrope,sans-serif;letter-spacing:-.045em;color:var(--forest);margin:10px 0}.hero p{max-width:760px;color:var(--muted);margin:0}
+.badge{display:inline-block;padding:5px 10px;border-radius:30px;background:#e7f2e7;color:#17623a;font-size:.75rem;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.card,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 8px 24px #153c2410}.card{padding:18px}.card small{display:block;color:var(--muted)}.card strong{display:block;font:800 1.55rem Manrope,sans-serif;color:var(--forest);margin-top:7px}.panel{padding:22px;margin:16px 0}.panel h2{font:700 1.12rem Manrope,sans-serif;color:var(--forest);margin:0 0 10px}.panel p{color:var(--muted);margin:5px 0}.status{padding:12px;border-radius:9px;background:#f3f7f1;color:var(--muted);font-size:.88rem}.notice{background:#faf6e9;border:1px solid #eadfbd;color:#6b5929;padding:13px 15px;border-radius:10px;font-size:.84rem;margin-top:16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.btn{display:inline-block;background:var(--forest);color:white;padding:11px 16px;border-radius:9px;font-weight:700;font-size:.88rem}.btn.alt{background:#e9f1e8;color:var(--forest);border:1px solid var(--line)}
+footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size:.82rem}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start;flex-direction:column}}@media(max-width:480px){.grid{grid-template-columns:1fr}.panel{padding:16px}.hero{padding-top:38px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="../../index.html">ZORVENA<span>HISTORICAL MARKET INTELLIGENCE</span></a><nav class="nav"><a href="../../index.html">Home</a><a href="../">Live Market Intelligence</a><a href="../analysis.html">Price Analysis</a></nav></div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">Preserved market records · India</div><h1>Historical Market Intelligence</h1><p>Explore the preserved AGMARKNET wholesale market-price dataset maintained separately from ZORVENA's current market collection. This historical archive is kept read-only to protect the imported records.</p></section>
+<div class="grid" aria-label="Historical archive summary">
+<div class="card"><small>Imported price observations</small><strong id="observations">389,169</strong></div>
+<div class="card"><small>Commodities</small><strong id="commodities">347</strong></div>
+<div class="card"><small>Historical coverage starts</small><strong id="oldest">18 Nov 2026</strong></div>
+<div class="card"><small>Latest verified date</small><strong id="newest">20 Dec 2026</strong></div>
+</div>
+<section class="panel">
+<span class="badge">Separate read-only archive</span>
+<h2>About this historical dataset</h2>
+<p>The archive is a preserved snapshot imported from ZORVENA's Market Intelligence database. It is separate from the live database, which continues to serve current market observations.</p>
+<p id="connection" class="status" role="status">Checking archive service status…</p>
+<div class="actions"><a class="btn" href="../">Open Live Market Intelligence</a><a class="btn alt" href="../analysis.html">Open Live Price Analysis</a></div>
+<div class="notice">Historical snapshot figures above were verified after the archive import. They are not a live count. The archive contains source-reported wholesale observations, not real-time market quotes. Historical record browsing and filters will be enabled after a dedicated low-query archive data endpoint is deployed.</div>
+</section>
+<section class="panel"><h2>Data source and preservation</h2><p><strong>Source:</strong> Government of India Open Government Data (AGMARKNET).</p><p><strong>Storage:</strong> Cloudflare D1 — <code>zorvena-market-archive</code>.</p><p><strong>Access policy:</strong> Read-only. The archive is not used for daily collection writes, and the live database remains separate.</p><p><a href="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" target="_blank" rel="noopener">View original AGMARKNET data source ↗</a></p></section>
+</main>
+<footer><div class="wrap">© <span id="year"></span> ZORVENA · Historical Market Intelligence</div></footer>
+<script>
+(function(){
+const API="https://zorvena-market-api.sridharanpv123.workers.dev";
+document.getElementById("year").textContent=new Date().getFullYear();
+fetch(API+"/api/archive/overview",{headers:{Accept:"application/json"}})
+.then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.detail||j.error||"Archive service unavailable");return j;})
+.then(j=>{
+ const d=j.archive||j.data||j;
+ const count=d.price_observations??d.observation_count??d.count;
+ const commodities=d.commodities??d.commodity_count;
+ const oldest=d.oldest_observation??d.oldest_date;
+ const newest=d.newest_observation??d.newest_date;
+ if(count!=null)document.getElementById("observations").textContent=Number(count).toLocaleString("en-IN");
+ if(commodities!=null)document.getElementById("commodities").textContent=Number(commodities).toLocaleString("en-IN");
+ if(oldest)document.getElementById("oldest").textContent=oldest;
+ if(newest)document.getElementById("newest").textContent=newest;
+ document.getElementById("connection").textContent="Archive API responded successfully. Archive overview is available; historical record browsing is awaiting a dedicated endpoint.";
+ })
+ .catch(e=>{document.getElementById("connection").textContent="Archive API could not be checked right now. The figures shown are the verified import snapshot, not a live database check. ("+e.message+")";});
+})();
+</script>
+</body></html>
