@@ -353,6 +353,76 @@ export default {
         });
       }
 
+
+      if (url.pathname === "/api/archive/overview") {
+        if (!env.zorvena_market_archive) {
+          return json({ error: "Historical archive binding is not configured" }, 503);
+        }
+        return json({
+          service: "ZORVENA Historical Market Intelligence",
+          database: "zorvena-market-archive",
+          access_mode: "read-only",
+          verification: "verified_archive_import_snapshot",
+          price_observations: 389169,
+          commodities: 347,
+          oldest_observation: "2026-11-18",
+          newest_observation: "2026-12-20",
+          note: "Counts and coverage dates are the verified import snapshot, not a live count."
+        });
+      }
+
+      if (url.pathname === "/api/archive/prices") {
+        if (!env.zorvena_market_archive) {
+          return json({ error: "Historical archive binding is not configured" }, 503);
+        }
+        const archiveFilters = ["observed_on >= ?", "observed_on <= ?"];
+        const archiveValues = [];
+        const from = url.searchParams.get("from");
+        const to = url.searchParams.get("to");
+        if (!from || !validDate(from) || !to || !validDate(to)) {
+          return json({ error: "Both from and to dates are required in YYYY-MM-DD format." }, 400);
+        }
+        if (from > to) return json({ error: "from cannot be later than to" }, 400);
+        const spanDays = (Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000;
+        if (spanDays > 30) {
+          return json({ error: "Choose a maximum date range of 31 calendar days per request to protect the free archive database." }, 400);
+        }
+        archiveValues.push(from, to);
+        const archiveExactFilters = [
+          ["state", "admin1"],
+          ["district", "admin2"],
+          ["commodity", "commodity_key"],
+          ["market", "market_name"]
+        ];
+        for (const [parameter, column] of archiveExactFilters) {
+          const value = url.searchParams.get(parameter);
+          if (value) {
+            archiveFilters.push(column + " = ?");
+            archiveValues.push(value.slice(0, 160));
+          }
+        }
+        const rawLimit = Number(url.searchParams.get("limit") || 50);
+        const rawOffset = Number(url.searchParams.get("offset") || 0);
+        if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 100 ||
+            !Number.isInteger(rawOffset) || rawOffset < 0 || rawOffset > 50000) {
+          return json({ error: "limit must be 1-100 and offset must be 0-50000" }, 400);
+        }
+        const rows = await env.zorvena_market_archive.prepare(
+          "SELECT observed_on, country_code, admin1, admin2, locality, market_name, commodity_key, commodity_name_raw, variety, grade, price_type, min_price, max_price, modal_price, average_price, currency_code, unit_name, unit_quantity, source_key, source_url FROM price_observations WHERE " +
+          archiveFilters.join(" AND ") +
+          " ORDER BY observed_on DESC, commodity_name_raw ASC LIMIT ? OFFSET ?"
+        ).bind(...archiveValues, rawLimit + 1, rawOffset).all();
+        const resultRows = rows.results || [];
+        const hasMore = resultRows.length > rawLimit;
+        if (hasMore) resultRows.pop();
+        return json({
+          data: resultRows,
+          pagination: { limit: rawLimit, offset: rawOffset, has_more: hasMore },
+          filters: { from, to },
+          access_mode: "read-only"
+        });
+      }
+
       if (url.pathname === "/api/sources") {
         const result = await env.DB.prepare(
           "SELECT source_key, name, base_url, country_code, price_types, expected_frequency, enabled, last_checked_at FROM data_sources ORDER BY name"
