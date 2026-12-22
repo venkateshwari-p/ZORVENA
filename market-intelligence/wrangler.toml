@@ -1,0 +1,26 @@
+name = "zorvena-market-api"
+main = "worker/index.js"
+compatibility_date = "2026-11-18"
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGIN = "https://venkateshwari-p.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "zorvena-market-db"
+database_id = "0a2b9e65-2a5c-4a49-9457-6b2d15d534ef"
+
+[[d1_databases]]
+binding = "zorvena_market_archive"
+database_name = "zorvena-market-archive"
+database_id = "8cc90d80-143b-4346-a809-995cf7dc926a"
+
+[triggers]
+crons = ["30 17 * * *"]
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
