@@ -53,7 +53,7 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 <p>The archive is a preserved snapshot imported from ZORVENA's Market Intelligence database. It is separate from the live database, which continues to serve current market observations.</p>
 <p id="connection" class="status" role="status">Checking archive service status…</p>
 <div class="actions"><a class="btn" href="../">Open Live Market Intelligence</a><a class="btn alt" href="../analysis.html">Open Live Price Analysis</a></div>
-<div class="notice">Historical snapshot figures above were verified after the archive import. They are not a live count. The archive contains source-reported wholesale observations, not real-time market quotes. Historical record browsing and filters will be enabled after a dedicated low-query archive data endpoint is deployed.</div>
+<div class="notice">Historical snapshot figures above were verified after the archive import. They are not a live count. The archive contains source-reported wholesale observations, not real-time market quotes. Record browsing is served by a separate read-only endpoint and may be temporarily unavailable when the Cloudflare D1 Free daily row-read quota is exhausted. The quota resets at 00:00 UTC (05:30 IST).</div>
 </section>
 <section class="panel"><h2>Data source and preservation</h2><p><strong>Source:</strong> Government of India Open Government Data (AGMARKNET).</p><p><strong>Storage:</strong> Cloudflare D1 — <code>zorvena-market-archive</code>.</p><p><strong>Access policy:</strong> Read-only. The archive is not used for daily collection writes, and the live database remains separate.</p><p><a href="https://www.data.gov.in/resource/current-daily-price-various-commodities-various-markets-mandi" target="_blank" rel="noopener">View original AGMARKNET data source ↗</a></p></section>
 </main>
@@ -84,7 +84,16 @@ async function loadHistoricalPrices(){
   status.textContent="Showing "+(rows.length?histOffset+1:"0")+"–"+(histOffset+rows.length)+" · "+(histHasMore?"More records available":"End of matching records");
   document.getElementById("histPrev").disabled=histOffset===0;
   document.getElementById("histNext").disabled=!histHasMore;
- }catch(e){body.innerHTML='<tr><td colspan="8" class="status">'+histSafe(e.message)+'</td></tr>';status.textContent="Could not load archive records";}
+ }catch(e){
+  const message=String(e.message||"");
+  const quota=/daily row read limit|free tier daily row read limit|D1_ERROR/i.test(message);
+  body.innerHTML=quota
+   ? '<tr><td colspan="8" class="status">Cloudflare D1 daily read quota has been reached. No archive records were changed or deleted. Please try again after the quota resets at 00:00 UTC (05:30 IST).</td></tr>'
+   : '<tr><td colspan="8" class="status">Archive request failed: '+histSafe(message)+'</td></tr>';
+  status.textContent=quota?"Temporarily unavailable · D1 daily read limit reached":"Could not load archive records";
+  document.getElementById("histPrev").disabled=true;
+  document.getElementById("histNext").disabled=true;
+ }
 }
 document.getElementById("histSearch").addEventListener("click",()=>{histOffset=0;loadHistoricalPrices()});
 document.getElementById("histReset").addEventListener("click",()=>{for(const id of ["histState","histDistrict","histCommodity","histMarket"])document.getElementById(id).value="";document.getElementById("histFrom").value="2026-12-01";document.getElementById("histTo").value="2026-12-20";histOffset=0;loadHistoricalPrices()});
@@ -103,7 +112,7 @@ fetch(API+"/api/archive/overview",{headers:{Accept:"application/json"}})
  if(commodities!=null)document.getElementById("commodities").textContent=Number(commodities).toLocaleString("en-IN");
  if(oldest)document.getElementById("oldest").textContent=oldest;
  if(newest)document.getElementById("newest").textContent=newest;
- document.getElementById("connection").textContent="Archive API responded successfully. Archive overview is available; historical record browsing is awaiting a dedicated endpoint.";
+ document.getElementById("connection").textContent="Archive API is configured. Historical browsing uses the separate read-only archive endpoint; availability depends on the Cloudflare D1 daily read quota.";
  })
  .catch(e=>{document.getElementById("connection").textContent="Archive API could not be checked right now. The figures shown are the verified import snapshot, not a live database check. ("+e.message+")";});
 })();
