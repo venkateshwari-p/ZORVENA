@@ -32,6 +32,22 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 <div class="card"><small>Latest verified date</small><strong id="newest">20 Dec 2026</strong></div>
 </div>
 <section class="panel">
+<h2>Browse historical price observations</h2>
+<p>Search the preserved archive by observation date and market details. Each request is limited to 31 calendar days and returns at most 100 rows.</p>
+<div class="filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0">
+<label>From date<input id="histFrom" type="date" value="2026-12-01" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+<label>To date<input id="histTo" type="date" value="2026-12-20" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+<label>State<input id="histState" placeholder="e.g. Tamil Nadu" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+<label>District<input id="histDistrict" placeholder="e.g. Salem" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+<label>Commodity key<input id="histCommodity" placeholder="e.g. tomato" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+<label>Market<input id="histMarket" placeholder="Exact market name" style="display:block;width:100%;padding:10px;border:1px solid #d8e3d8;border-radius:8px;margin-top:5px"></label>
+</div>
+<div class="actions"><button class="btn" id="histSearch" type="button">Search archive</button><button class="btn alt" id="histReset" type="button">Reset filters</button><span id="histPageInfo" class="status">Choose a date range and search.</span></div>
+<div style="overflow:auto;margin-top:16px"><table style="width:100%;border-collapse:collapse;min-width:850px"><thead><tr style="text-align:left;background:#f2f6f0"><th style="padding:10px">Date</th><th style="padding:10px">State</th><th style="padding:10px">District</th><th style="padding:10px">Market</th><th style="padding:10px">Commodity</th><th style="padding:10px">Min ₹</th><th style="padding:10px">Max ₹</th><th style="padding:10px">Modal ₹</th></tr></thead><tbody id="histRows"><tr><td colspan="8" class="status">Historical records will appear here.</td></tr></tbody></table></div>
+<div class="actions"><button class="btn alt" id="histPrev" type="button" disabled>Previous</button><button class="btn alt" id="histNext" type="button" disabled>Next</button></div>
+<div class="notice">Use a maximum 31-day date range. Results are paginated to protect the archive's Cloudflare D1 Free quota. Commodity filter accepts the stored commodity key or exact value.</div>
+</section>
+<section class="panel">
 <span class="badge">Separate read-only archive</span>
 <h2>About this historical dataset</h2>
 <p>The archive is a preserved snapshot imported from ZORVENA's Market Intelligence database. It is separate from the live database, which continues to serve current market observations.</p>
@@ -46,6 +62,35 @@ footer{margin-top:35px;background:#032718;color:#d5e4d8;padding:24px 0;font-size
 (function(){
 const API="https://zorvena-market-api.sridharanpv123.workers.dev";
 document.getElementById("year").textContent=new Date().getFullYear();
+let histOffset=0,histLimit=50,histHasMore=false;
+const histMoney=v=>v==null?"—":"₹"+Number(v).toLocaleString("en-IN");
+const histSafe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function loadHistoricalPrices(){
+ const status=document.getElementById("histPageInfo"),body=document.getElementById("histRows");
+ status.textContent="Loading archive records…";
+ const from=document.getElementById("histFrom").value,to=document.getElementById("histTo").value;
+ const q=new URLSearchParams({from,to,limit:String(histLimit),offset:String(histOffset)});
+ for(const [id,key] of [["histState","state"],["histDistrict","district"],["histCommodity","commodity"],["histMarket","market"]]){
+  const v=document.getElementById(id).value.trim();if(v)q.set(key,v);
+ }
+ try{
+  const res=await fetch(API+"/api/archive/prices?"+q.toString(),{headers:{Accept:"application/json"}});
+  const data=await res.json();if(!res.ok)throw new Error(data.detail||data.error||"Archive query failed");
+  const rows=data.data||[];histHasMore=!!data.pagination?.has_more;
+  body.innerHTML=rows.length?rows.map(r=>"<tr>"+[
+   r.observed_on,r.admin1,r.admin2,r.market_name,r.commodity_name_raw,
+   histMoney(r.min_price),histMoney(r.max_price),histMoney(r.modal_price)
+  ].map(v=>"<td style='padding:9px;border-bottom:1px solid #e7eee6'>"+histSafe(v)+"</td>").join("")+"</tr>").join(""):'<tr><td colspan="8" class="status">No records found for these filters.</td></tr>';
+  status.textContent="Showing "+(rows.length?histOffset+1:"0")+"–"+(histOffset+rows.length)+" · "+(histHasMore?"More records available":"End of matching records");
+  document.getElementById("histPrev").disabled=histOffset===0;
+  document.getElementById("histNext").disabled=!histHasMore;
+ }catch(e){body.innerHTML='<tr><td colspan="8" class="status">'+histSafe(e.message)+'</td></tr>';status.textContent="Could not load archive records";}
+}
+document.getElementById("histSearch").addEventListener("click",()=>{histOffset=0;loadHistoricalPrices()});
+document.getElementById("histReset").addEventListener("click",()=>{for(const id of ["histState","histDistrict","histCommodity","histMarket"])document.getElementById(id).value="";document.getElementById("histFrom").value="2026-12-01";document.getElementById("histTo").value="2026-12-20";histOffset=0;loadHistoricalPrices()});
+document.getElementById("histPrev").addEventListener("click",()=>{histOffset=Math.max(0,histOffset-histLimit);loadHistoricalPrices()});
+document.getElementById("histNext").addEventListener("click",()=>{if(histHasMore){histOffset+=histLimit;loadHistoricalPrices()}});
+
 fetch(API+"/api/archive/overview",{headers:{Accept:"application/json"}})
 .then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.detail||j.error||"Archive service unavailable");return j;})
 .then(j=>{
