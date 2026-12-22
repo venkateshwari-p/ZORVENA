@@ -62,7 +62,14 @@ footer{padding:25px 0;margin-top:35px;background:#032718;color:#d5e4d8;font-size
 
 <section class="panel"><h2>Price analysis</h2><p>District-wise price movement circles and state-level comparisons are now available on a dedicated analysis page.</p><div class="actions"><a href="analysis.html"><button type="button">Open Price Analysis →</button></a></div></section>
 
-<section class="panel"><h2>Historical Market Data Archive</h2><p>Explore ZORVENA’s separately maintained historical market archive, containing a verified import snapshot of 389,169 price observations across 347 commodities, covering 18 November–20 December 2026. Search historical records by date range, state, district, commodity and market, with paginated results.</p><div class="actions"><a href="historical/"><button type="button">Explore Historical Data →</button></a><span style="color:var(--muted);font-size:.82rem">Separate read-only archive · Historical snapshot</span></div></section>
+<section class="panel" id="archivePreview">
+<h2>Historical Market Data Archive</h2>
+<p>Browse the verified historical archive directly from this page. The archive contains 389,169 imported observations across 347 commodities, covering 18 November–20 December 2026.</p>
+<div class="meta"><strong id="archiveStatus">Connecting to historical archive…</strong><span>Read-only archive · Latest imported records</span></div>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>State</th><th>District</th><th>Market</th><th>Commodity</th><th>Min price</th><th>Max price</th><th>Modal price</th></tr></thead><tbody id="archiveRows"><tr><td colspan="8" class="status">Loading archived observations…</td></tr></tbody></table></div>
+<div class="actions"><a href="historical/"><button type="button">Search Full Historical Archive →</button></a><button type="button" class="secondary" id="refreshArchive">Refresh archive data</button></div>
+<p class="notice">Historical prices are source-reported observations, not live quotes. This archive is separate from the current daily market feed.</p>
+</section>
 
 <section class="panel">
 <div class="meta"><div id="resultCount">Loading market records…</div><div>Prices shown in ₹ per quintal unless noted</div></div>
@@ -79,6 +86,23 @@ const $=id=>document.getElementById(id);let offset=0,limit=50,total=0,latestDate
 const money=n=>n===null||n===undefined?"—":"₹"+Number(n).toLocaleString("en-IN");
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=s=>s?new Date(s+"T00:00:00Z").toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}):"—";
+async function loadArchivePreview(){
+ const status=$("archiveStatus"),body=$("archiveRows");
+ status.textContent="Loading historical archive…";
+ body.innerHTML='<tr><td colspan="8" class="status">Loading archived observations…</td></tr>';
+ try{
+  const res=await fetch(API+"/api/archive/prices?from=2026-12-20&to=2026-12-20&limit=12&offset=0");
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||"Historical archive API is not available");
+  const rows=data.data||[];
+  if(!rows.length){body.innerHTML='<tr><td colspan="8" class="status">No archived observations were returned for this date.</td></tr>';status.textContent="Archive connected · 0 records for selected date";return;}
+  body.innerHTML=rows.map(r=>'<tr><td>'+date(r.observed_on)+'</td><td>'+safe(r.admin1)+'</td><td>'+safe(r.admin2)+'</td><td>'+safe(r.market_name)+'</td><td><strong>'+safe(r.commodity_name_raw||r.commodity_key)+'</strong></td><td class="price">'+money(r.min_price)+'</td><td class="price">'+money(r.max_price)+'</td><td class="price">'+money(r.modal_price)+'</td></tr>').join("");
+  status.textContent="Archive connected · Showing "+rows.length+" records from 20 Dec 2026";
+ }catch(e){
+  body.innerHTML='<tr><td colspan="8" class="status error">'+safe(e.message)+' · The historical Worker API must be deployed to enable this table.</td></tr>';
+  status.textContent="Historical archive connection unavailable";
+ }
+}
 async function loadLists(){
  try{
   const [commodities,prices]=await Promise.all([fetch(API+"/api/commodities"),fetch(API+"/api/prices?limit=100")]);
@@ -152,7 +176,7 @@ $("apply").addEventListener("click",()=>{offset=0;loadPrices()});
 $("reset").addEventListener("click",()=>{$("state").value="";$("district").value="";$("commodity").value="";$("market").value="";$("from").value="";$("to").value="";$("priceType").value="wholesale";offset=0;loadPrices()});
 $("previous").addEventListener("click",()=>{offset=Math.max(0,offset-limit);loadPrices()});
 $("next").addEventListener("click",()=>{if(offset+limit<total){offset+=limit;loadPrices()}});
-$("year").textContent=new Date().getFullYear();loadLists().finally(()=>{loadPrices();initMovementChart();initStateDashboard();});
+$("year").textContent=new Date().getFullYear();$("refreshArchive").addEventListener("click",loadArchivePreview);loadArchivePreview();loadLists().finally(()=>{loadPrices();initMovementChart();initStateDashboard();});
 })();
 </script>
 </body></html>
