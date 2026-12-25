@@ -45,6 +45,30 @@ function cleanText(value, max = 200) {
   return text ? text.slice(0, max) : null;
 }
 
+function normalizedField(record, ...names) {
+  const wanted = new Set(names.map(name => String(name).toLowerCase().replace(/[^a-z0-9]/g, "")));
+  for (const [key, value] of Object.entries(record || {})) {
+    if (wanted.has(String(key).toLowerCase().replace(/[^a-z0-9]/g, ""))) return value;
+  }
+  return null;
+}
+
+function istDateString(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+
+function shiftDate(dateString, days) {
+  const date = new Date(dateString + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function rollingWindows(today = istDateString()) {
+  return { today, d1Start: shiftDate(today, -13), d2Start: shiftDate(today, -33) };
+}
+
 function numericPrice(value) {
   if (value === null || value === undefined || String(value).trim() === "") return null;
   const number = Number(String(value).replace(/,/g, "").trim());
@@ -110,16 +134,16 @@ async function importAgmarknet(request, env) {
   for (let index = 0; index < body.records.length; index++) {
     const input = body.records[index] || {};
     const record = {
-      state: cleanText(input.state),
-      district: cleanText(input.district),
-      market: cleanText(input.market),
-      commodity: cleanText(input.commodity),
-      variety: cleanText(input.variety),
-      grade: cleanText(input.grade),
-      observed_on: normalizeArrivalDate(input.arrival_date),
-      min_price: numericPrice(input.min_price),
-      max_price: numericPrice(input.max_price),
-      modal_price: numericPrice(input.modal_price)
+      state: cleanText(normalizedField(input, "state")),
+      district: cleanText(normalizedField(input, "district")),
+      market: cleanText(normalizedField(input, "market")),
+      commodity: cleanText(normalizedField(input, "commodity")),
+      variety: cleanText(normalizedField(input, "variety")),
+      grade: cleanText(normalizedField(input, "grade")),
+      observed_on: normalizeArrivalDate(normalizedField(input, "arrival_date", "arrivaldate")),
+      min_price: numericPrice(normalizedField(input, "min_price", "minprice")),
+      max_price: numericPrice(normalizedField(input, "max_price", "maxprice")),
+      modal_price: numericPrice(normalizedField(input, "modal_price", "modalprice"))
     };
 
     const problems = [];
@@ -228,6 +252,7 @@ async function collectAgmarknetDaily(env) {
   if (!env.DB) throw new Error("D1 binding DB is missing");
   if (!env.DATA_GOV_IN_API_KEY) throw new Error("DATA_GOV_IN_API_KEY secret is missing");
 
+  const windows = rollingWindows();
   const startedAt = new Date().toISOString();
   const runInsert = await env.DB.prepare(
     "INSERT INTO collection_runs (source_key, started_at, status) VALUES ('india_agmarknet_ogd', ?, 'running')"
@@ -274,8 +299,12 @@ async function collectAgmarknetDaily(env) {
       const records = payload.records;
       pagesFetched++;
       recordsSeen += records.length;
-      for (let start = 0; start < records.length; start += 50) {
-        const batch = records.slice(start, start + 50);
+      const currentWindowRecords = records.filter(record => {
+        const arrival = normalizeArrivalDate(normalizedField(record, "arrival_date", "arrivaldate"));
+        return arrival && arrival >= windows.d1Start && arrival <= windows.today;
+      });
+      for (let start = 0; start < currentWindowRecords.length; start += 50) {
+        const batch = currentWindowRecords.slice(start, start + 50);
         const internalImportEnv = Object.create(env);
         internalImportEnv.IMPORT_TOKEN = env.IMPORT_TOKEN || "scheduled-internal-import";
         const importRequest = new Request("https://internal.invalid/admin/import/agmarknet", {
@@ -330,11 +359,85 @@ async function collectAgmarknetDaily(env) {
   }
 }
 
+
+
+async function runRollingArchive(env) {
+  if (!env.DB) throw new Error("D1 binding DB is missing");
+  if (!env.zorvena_market_archive) throw new Error("D2 archive binding zorvena_market_archive is missing");
+  const windows = rollingWindows();
+  const startedAt = new Date().toISOString();
+  const run = await env.DB.prepare(
+    "INSERT INTO archive_runs (started_at, status, d1_window_start, d2_window_start) VALUES (?, 'running', ?, ?)"
+  ).bind(startedAt, windows.d1Start, windows.d2Start).run();
+  const runId = run.meta?.last_row_id;
+  let moved = 0;
+  let expired = 0;
+  const columns = ["dedupe_key","source_key","source_record_id","observed_on","collected_at","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url","quality_note","raw_payload"];
+  const insertSql = "INSERT OR IGNORE INTO price_observations (" + columns.join(", ") + ") VALUES (" + columns.map(() => "?").join(", ") + ")";
+  try {
+    while (true) {
+      const source = await env.DB.prepare(
+        "SELECT id, " + columns.join(", ") + " FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 50"
+      ).bind(windows.d1Start).all();
+      const rows = source.results || [];
+      if (!rows.length) break;
+      await env.zorvena_market_archive.batch(rows.map(row =>
+        env.zorvena_market_archive.prepare(insertSql).bind(...columns.map(column => row[column]))
+      ));
+      const keys = rows.map(row => row.dedupe_key);
+      const verified = await env.zorvena_market_archive.prepare(
+        "SELECT COUNT(*) AS total FROM price_observations WHERE dedupe_key IN (" + keys.map(() => "?").join(", ") + ")"
+      ).bind(...keys).first();
+      if (Number(verified?.total || 0) !== keys.length) {
+        throw new Error("D2 verification failed; corresponding D1 rows were retained.");
+      }
+      const ids = rows.map(row => row.id);
+      await env.DB.prepare(
+        "DELETE FROM price_observations WHERE id IN (" + ids.map(() => "?").join(", ") + ")"
+      ).bind(...ids).run();
+      moved += rows.length;
+    }
+    while (true) {
+      const result = await env.zorvena_market_archive.prepare(
+        "DELETE FROM price_observations WHERE id IN (SELECT id FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 500)"
+      ).bind(windows.d2Start).run();
+      const changes = Number(result.meta?.changes || 0);
+      expired += changes;
+      if (changes < 500) break;
+    }
+    await env.DB.prepare(
+      "UPDATE archive_runs SET finished_at = ?, status = 'success', records_moved = ?, records_expired_d2 = ? WHERE id = ?"
+    ).bind(new Date().toISOString(), moved, expired, runId).run();
+    const d1Count = await env.DB.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
+    const d2Count = await env.zorvena_market_archive.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
+    return { status: "success", run_id: runId, d1_window_start: windows.d1Start, d2_window_start: windows.d2Start, records_moved_to_d2: moved, records_expired_from_d2: expired, d1_records_remaining: Number(d1Count?.total || 0), d2_records_remaining: Number(d2Count?.total || 0) };
+  } catch (error) {
+    await env.DB.prepare(
+      "UPDATE archive_runs SET finished_at = ?, status = 'failed', records_moved = ?, records_expired_d2 = ?, error_summary = ? WHERE id = ?"
+    ).bind(new Date().toISOString(), moved, expired, String(error?.message || error).slice(0, 1000), runId).run().catch(() => {});
+    throw error;
+  }
+}
+
 export default {
   async scheduled(controller, env, ctx) {
-    ctx.waitUntil(collectAgmarknetDaily(env).catch(error => {
-      console.error("ZORVENA daily AGMARKNET collection failed:", error);
-    }));
+    ctx.waitUntil((async () => {
+      try {
+        const collection = await collectAgmarknetDaily(env);
+        console.log("ZORVENA daily AGMARKNET collection:", JSON.stringify(collection));
+      } catch (error) {
+        console.error("ZORVENA daily AGMARKNET collection failed:", error);
+      }
+      const indiaDay = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(new Date());
+      if (indiaDay === "Sun") {
+        try {
+          const archive = await runRollingArchive(env);
+          console.log("ZORVENA weekly D1-to-D2 archive:", JSON.stringify(archive));
+        } catch (error) {
+          console.error("ZORVENA weekly archive failed; unverified D1 rows were retained:", error);
+        }
+      }
+    })());
   },
 
   async fetch(request, env) {
@@ -387,19 +490,24 @@ export default {
 
 
       if (url.pathname === "/api/archive/overview") {
-        if (!env.zorvena_market_archive) {
-          return json({ error: "Historical archive binding is not configured" }, 503);
-        }
+        if (!env.zorvena_market_archive) return json({ error: "Historical archive binding is not configured" }, 503);
+        const [count, dates, commodities] = await Promise.all([
+          env.zorvena_market_archive.prepare("SELECT COUNT(*) AS total FROM price_observations").first(),
+          env.zorvena_market_archive.prepare("SELECT MIN(observed_on) AS oldest, MAX(observed_on) AS newest FROM price_observations").first(),
+          env.zorvena_market_archive.prepare("SELECT COUNT(DISTINCT commodity_key) AS total FROM price_observations").first()
+        ]);
+        const windows = rollingWindows();
         return json({
           service: "ZORVENA Historical Market Intelligence",
           database: "zorvena-market-archive",
           access_mode: "read-only",
-          verification: "verified_archive_import_snapshot",
-          price_observations: 389169,
-          commodities: 347,
-          oldest_observation: "2026-11-18",
-          newest_observation: "2026-12-20",
-          note: "Counts and coverage dates are the verified import snapshot, not a live count."
+          retention_days: 20,
+          archive_window_start: windows.d2Start,
+          price_observations: Number(count?.total || 0),
+          commodities: Number(commodities?.total || 0),
+          oldest_observation: dates?.oldest || null,
+          newest_observation: dates?.newest || null,
+          note: "Live counts from the rolling 20-day archive database."
         });
       }
 
@@ -453,6 +561,13 @@ export default {
           filters: { from, to },
           access_mode: "read-only"
         });
+      }
+
+      if (url.pathname === "/api/archive/runs") {
+        const result = await env.DB.prepare(
+          "SELECT id, started_at, finished_at, status, d1_window_start, d2_window_start, records_moved, records_expired_d2, error_summary FROM archive_runs ORDER BY started_at DESC LIMIT 20"
+        ).all();
+        return json({ data: result.results || [], count: result.results?.length || 0 });
       }
 
       if (url.pathname === "/api/imports") {
@@ -539,7 +654,7 @@ export default {
 
       return json({
         error: "Not found",
-        available_endpoints: ["/health", "/api/sources", "/api/commodities", "/api/prices", "/api/imports", "POST /admin/import/agmarknet"]
+        available_endpoints: ["/health", "/api/sources", "/api/commodities", "/api/prices", "/api/imports", "/api/archive/overview", "/api/archive/prices", "/api/archive/runs", "POST /admin/import/agmarknet"]
       }, 404);
     } catch (error) {
       return json({
