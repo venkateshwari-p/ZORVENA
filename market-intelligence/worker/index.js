@@ -89,6 +89,20 @@ async function importAgmarknet(request, env) {
     return json({ error: "Send between 1 and 50 records per batch" }, 400);
   }
 
+  // CSV imports send one stable ID across all sequential chunks. Scheduled API
+  // collection continues to use collection_runs and does not need this ID.
+  const importBatchId = cleanText(body.import_id, 100);
+  const importType = body.import_type === "csv" ? "csv" : "api";
+  const sourceFile = cleanText(body.source_file, 255);
+  if (importBatchId && !/^[A-Za-z0-9_-]{8,100}$/.test(importBatchId)) {
+    return json({ error: "import_id must be 8-100 safe characters" }, 400);
+  }
+  if (importBatchId) {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO import_batches (batch_id, source_key, import_type, source_file, started_at, status) VALUES (?, 'india_agmarknet_ogd', ?, ?, ?, 'running')"
+    ).bind(importBatchId, importType, sourceFile, new Date().toISOString()).run();
+  }
+
   const statements = [];
   const validRecords = [];
   const errors = [];
@@ -164,6 +178,12 @@ async function importAgmarknet(request, env) {
   }
 
   if (!statements.length) {
+    if (importBatchId) {
+      const final = body.final_batch === true;
+      await env.DB.prepare(
+        "UPDATE import_batches SET records_received = records_received + ?, records_skipped = records_skipped + ?, validation_errors = validation_errors + ?, finished_at = CASE WHEN ? THEN ? ELSE finished_at END, status = CASE WHEN ? THEN 'partial' ELSE status END, error_summary = ? WHERE batch_id = ?"
+      ).bind(body.records.length, body.records.length, errors.length, final ? 1 : 0, new Date().toISOString(), final ? 1 : 0, "No valid records in one or more chunks", importBatchId).run();
+    }
     return json({ error: "No valid records in this batch", received: body.records.length, inserted: 0, skipped: body.records.length, validation_errors: errors }, 422);
   }
 
@@ -174,6 +194,13 @@ async function importAgmarknet(request, env) {
       if (results[index]?.meta?.changes > 0) inserted += results[index].meta.changes;
     }
     const skipped = validRecords.length - inserted + errors.length;
+    if (importBatchId) {
+      const final = body.final_batch === true;
+      const batchStatus = final ? (errors.length ? "partial" : "success") : "running";
+      await env.DB.prepare(
+        "UPDATE import_batches SET records_received = records_received + ?, records_valid = records_valid + ?, records_inserted = records_inserted + ?, records_skipped = records_skipped + ?, validation_errors = validation_errors + ?, finished_at = CASE WHEN ? THEN ? ELSE finished_at END, status = ?, error_summary = CASE WHEN ? > 0 THEN ? ELSE error_summary END WHERE batch_id = ?"
+      ).bind(body.records.length, validRecords.length, inserted, skipped, errors.length, final ? 1 : 0, new Date().toISOString(), batchStatus, errors.length, errors.length + " row(s) failed validation in this chunk", importBatchId).run();
+    }
     return json({
       source: "india_agmarknet_ogd",
       received: body.records.length,
@@ -184,6 +211,11 @@ async function importAgmarknet(request, env) {
       note: "Imported observations retain the original AGMARKNET arrival date and source attribution. Exact duplicate records are skipped."
     });
   } catch (error) {
+    if (importBatchId) {
+      await env.DB.prepare(
+        "UPDATE import_batches SET status = 'failed', finished_at = ?, error_summary = ? WHERE batch_id = ?"
+      ).bind(new Date().toISOString(), String(error?.message || error).slice(0, 1000), importBatchId).run().catch(() => {});
+    }
     return json({
       error: "Database import failed",
       detail: error instanceof Error ? error.message : "Unknown database error"
@@ -423,6 +455,13 @@ export default {
         });
       }
 
+      if (url.pathname === "/api/imports") {
+        const result = await env.DB.prepare(
+          "SELECT batch_id, source_key, import_type, source_file, started_at, finished_at, status, records_received, records_valid, records_inserted, records_skipped, validation_errors, error_summary FROM import_batches ORDER BY started_at DESC LIMIT 25"
+        ).all();
+        return json({ data: result.results || [], count: result.results?.length || 0 });
+      }
+
       if (url.pathname === "/api/sources") {
         const result = await env.DB.prepare(
           "SELECT source_key, name, base_url, country_code, price_types, expected_frequency, enabled, last_checked_at FROM data_sources ORDER BY name"
@@ -500,7 +539,7 @@ export default {
 
       return json({
         error: "Not found",
-        available_endpoints: ["/health", "/api/sources", "/api/commodities", "/api/prices", "POST /admin/import/agmarknet"]
+        available_endpoints: ["/health", "/api/sources", "/api/commodities", "/api/prices", "/api/imports", "POST /admin/import/agmarknet"]
       }, 404);
     } catch (error) {
       return json({
