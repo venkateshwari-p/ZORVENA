@@ -385,7 +385,7 @@ async function collectAgmarknetDaily(env) {
 
 
 
-async function runRollingArchive(env) {
+async function runRollingArchive(env, deleteFromD1 = false) {
   if (!env.DB) throw new Error("D1 binding DB is missing");
   if (!env.zorvena_market_archive) throw new Error("D2 archive binding zorvena_market_archive is missing");
   const windows = rollingWindows();
@@ -394,7 +394,8 @@ async function runRollingArchive(env) {
     "INSERT INTO archive_runs (started_at, status, d1_window_start, d2_window_start) VALUES (?, 'running', ?, ?)"
   ).bind(startedAt, windows.d1Start, windows.d2Start).run();
   const runId = run.meta?.last_row_id;
-  let moved = 0;
+  let copied = 0;
+  let deletedD1 = 0;
   let expired = 0;
   const requiredArchiveColumns = ["dedupe_key","source_key","observed_on","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url"];
   const sourceColumns = ["dedupe_key","source_key","source_record_id","observed_on","collected_at","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url","quality_note","raw_payload"];
@@ -407,8 +408,8 @@ async function runRollingArchive(env) {
     const insertSql = "INSERT OR IGNORE INTO price_observations (" + columns.join(", ") + ") VALUES (" + columns.map(() => "?").join(", ") + ")";
     while (true) {
       const source = await env.DB.prepare(
-        "SELECT id, " + columns.join(", ") + " FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 50"
-      ).bind(windows.d1Start).all();
+        "SELECT id, " + columns.join(", ") + " FROM price_observations WHERE observed_on < ? AND (? = 1 OR observed_on >= ?) ORDER BY observed_on ASC, id ASC LIMIT 50"
+      ).bind(windows.d1Start, deleteFromD1 ? 1 : 0, windows.d2Start).all();
       const rows = source.results || [];
       if (!rows.length) break;
       await env.zorvena_market_archive.batch(rows.map(row =>
@@ -421,13 +422,16 @@ async function runRollingArchive(env) {
       if (Number(verified?.total || 0) !== keys.length) {
         throw new Error("D2 verification failed; corresponding D1 rows were retained.");
       }
-      const ids = rows.map(row => row.id);
-      await env.DB.prepare(
-        "DELETE FROM price_observations WHERE id IN (" + ids.map(() => "?").join(", ") + ")"
-      ).bind(...ids).run();
-      moved += rows.length;
+      copied += rows.length;
+      if (deleteFromD1) {
+        const ids = rows.map(row => row.id);
+        await env.DB.prepare(
+          "DELETE FROM price_observations WHERE id IN (" + ids.map(() => "?").join(", ") + ")"
+        ).bind(...ids).run();
+        deletedD1 += rows.length;
+      }
     }
-    while (true) {
+    if (deleteFromD1) while (true) {
       const result = await env.zorvena_market_archive.prepare(
         "DELETE FROM price_observations WHERE id IN (SELECT id FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 500)"
       ).bind(windows.d2Start).run();
@@ -436,15 +440,15 @@ async function runRollingArchive(env) {
       if (changes < 500) break;
     }
     await env.DB.prepare(
-      "UPDATE archive_runs SET finished_at = ?, status = 'success', records_moved = ?, records_expired_d2 = ? WHERE id = ?"
-    ).bind(new Date().toISOString(), moved, expired, runId).run();
+      "UPDATE archive_runs SET finished_at = ?, status = 'success', records_copied = ?, records_deleted_d1 = ?, records_expired_d2 = ? WHERE id = ?"
+    ).bind(new Date().toISOString(), copied, deletedD1, expired, runId).run();
     const d1Count = await env.DB.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
     const d2Count = await env.zorvena_market_archive.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
-    return { status: "success", run_id: runId, d1_window_start: windows.d1Start, d2_window_start: windows.d2Start, records_moved_to_d2: moved, records_expired_from_d2: expired, d1_records_remaining: Number(d1Count?.total || 0), d2_records_remaining: Number(d2Count?.total || 0) };
+    return { status: "success", run_id: runId, mode: deleteFromD1 ? "weekly_archive_and_d1_cleanup" : "daily_archive_copy", d1_window_start: windows.d1Start, d2_window_start: windows.d2Start, records_copied_to_d2: copied, records_deleted_from_d1: deletedD1, records_expired_from_d2: expired, d1_records_remaining: Number(d1Count?.total || 0), d2_records_remaining: Number(d2Count?.total || 0) };
   } catch (error) {
     await env.DB.prepare(
-      "UPDATE archive_runs SET finished_at = ?, status = 'failed', records_moved = ?, records_expired_d2 = ?, error_summary = ? WHERE id = ?"
-    ).bind(new Date().toISOString(), moved, expired, String(error?.message || error).slice(0, 1000), runId).run().catch(() => {});
+      "UPDATE archive_runs SET finished_at = ?, status = 'failed', records_copied = ?, records_deleted_d1 = ?, records_expired_d2 = ?, error_summary = ? WHERE id = ?"
+    ).bind(new Date().toISOString(), copied, deletedD1, expired, String(error?.message || error).slice(0, 1000), runId).run().catch(() => {});
     throw error;
   }
 }
@@ -459,13 +463,12 @@ export default {
         console.error("ZORVENA daily AGMARKNET collection failed:", error);
       }
       const indiaDay = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(new Date());
-      if (indiaDay === "Sun") {
-        try {
-          const archive = await runRollingArchive(env);
-          console.log("ZORVENA weekly D1-to-D2 archive:", JSON.stringify(archive));
-        } catch (error) {
-          console.error("ZORVENA weekly archive failed; unverified D1 rows were retained:", error);
-        }
+      const sundayCleanup = indiaDay === "Sun";
+      try {
+        const archive = await runRollingArchive(env, sundayCleanup);
+        console.log("ZORVENA " + (sundayCleanup ? "weekly D1 cleanup" : "daily D2 archive copy") + ":", JSON.stringify(archive));
+      } catch (error) {
+        console.error("ZORVENA archive run failed; any unverified D1 rows were retained:", error);
       }
     })());
   },
@@ -613,7 +616,7 @@ export default {
 
       if (url.pathname === "/api/archive/runs") {
         const result = await env.DB.prepare(
-          "SELECT id, started_at, finished_at, status, d1_window_start, d2_window_start, records_moved, records_expired_d2, error_summary FROM archive_runs ORDER BY started_at DESC LIMIT 20"
+          "SELECT id, started_at, finished_at, status, d1_window_start, d2_window_start, records_copied, records_deleted_d1, records_expired_d2, error_summary FROM archive_runs ORDER BY started_at DESC LIMIT 20"
         ).all();
         return json({ data: result.results || [], count: result.results?.length || 0 });
       }
