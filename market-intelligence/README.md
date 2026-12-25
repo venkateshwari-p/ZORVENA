@@ -53,6 +53,24 @@ Cloudflare free-tier limits apply and can change. Current official documentation
 
 Before enabling an automated adapter, verify endpoint access, terms of use, attribution requirements, response fields, and refresh frequency. A public webpage is not automatically an unrestricted API.
 
+## Rolling D1 + D2 retention policy
+
+- **D1 live database** (`zorvena-market-db`) receives the newest AGMARKNET observations every day and keeps the current 14 calendar dates.
+- **D2 archive database** (`zorvena-market-archive`) keeps the 20 calendar dates immediately before D1.
+- The existing daily Worker cron runs at 17:30 UTC (23:00 India time). On Sundays, after the daily collection attempt, the Worker archives D1 rows older than the D1 window in retryable batches.
+- Each batch is inserted into D2 with `INSERT OR IGNORE`, verified by its unique `dedupe_key`, and only then deleted from D1. If D2 is unavailable or verification fails, the corresponding D1 batch remains.
+- After all D1 rows are safely transferred, D2 removes observations older than the rolling 20-day archive window. This intentionally means data older than the combined 34-day retention window expires.
+- `archive_runs` records weekly transfer/expiry totals and errors. `/api/archive/overview` reports live D2 counts; `/api/archive/runs` reports transfer history.
+- D1 and D2 migrations are separate and must be applied to their respective existing databases. Export a separate SQL backup before applying migrations or enabling the first weekly expiry.
+- CSV imports are logged in `import_batches`. Do not assume the two-database retention workflow is active until both migrations have been applied and the Worker deployment has succeeded.
+
+### Retention date calculation
+
+For an India-local run date of January 30:
+- D1 keeps January 17–30 (14 calendar dates).
+- D2 keeps December 28–January 16 (20 calendar dates).
+- Dates before December 28 are outside the combined rolling retention period and are expired from D2 after the D1-to-D2 copy/verification phase succeeds.
+
 ## Current status
 
 - Cloudflare Worker and D1 binding are configured by the project owner.
