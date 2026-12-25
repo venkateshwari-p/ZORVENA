@@ -32,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_import_batches_source_status
   ON import_batches(source_key, status, started_at DESC);
 
 
--- Audit every weekly D1 -> D2 transfer and D2 retention pass.
+-- Audit daily D1 -> D2 copies and weekly D1 deletion / D2 expiry passes.
 CREATE TABLE IF NOT EXISTS archive_runs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   started_at TEXT NOT NULL,
