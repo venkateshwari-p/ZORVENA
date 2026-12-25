@@ -198,8 +198,8 @@ async function importAgmarknet(request, env) {
       const final = body.final_batch === true;
       const batchStatus = final ? (errors.length ? "partial" : "success") : "running";
       await env.DB.prepare(
-        "UPDATE import_batches SET records_received = records_received + ?, records_valid = records_valid + ?, records_inserted = records_inserted + ?, records_skipped = records_skipped + ?, validation_errors = validation_errors + ?, finished_at = CASE WHEN ? THEN ? ELSE finished_at END, status = ?, error_summary = CASE WHEN ? > 0 THEN ? ELSE error_summary END WHERE batch_id = ?"
-      ).bind(body.records.length, validRecords.length, inserted, skipped, errors.length, final ? 1 : 0, new Date().toISOString(), batchStatus, errors.length, errors.length + " row(s) failed validation in this chunk", importBatchId).run();
+        "UPDATE import_batches SET records_received = records_received + ?, records_valid = records_valid + ?, records_inserted = records_inserted + ?, records_skipped = records_skipped + ?, validation_errors = validation_errors + ?, finished_at = CASE WHEN ? THEN ? ELSE finished_at END, status = CASE WHEN ? THEN CASE WHEN validation_errors + ? > 0 THEN 'partial' ELSE 'success' END ELSE 'running' END, error_summary = CASE WHEN ? > 0 THEN ? ELSE error_summary END WHERE batch_id = ?"
+      ).bind(body.records.length, validRecords.length, inserted, skipped, errors.length, final ? 1 : 0, new Date().toISOString(), final ? 1 : 0, errors.length, errors.length, errors.length + " row(s) failed validation in this chunk", importBatchId).run();
     }
     return json({
       source: "india_agmarknet_ogd",
