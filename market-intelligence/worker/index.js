@@ -396,7 +396,7 @@ async function runRollingArchive(env) {
   const runId = run.meta?.last_row_id;
   let moved = 0;
   let expired = 0;
-  const requiredArchiveColumns = ["dedupe_key","source_key","observed_on","country_code","commodity_key","commodity_name_raw","price_type","currency_code","unit_name","source_url"];
+  const requiredArchiveColumns = ["dedupe_key","source_key","observed_on","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url"];
   const sourceColumns = ["dedupe_key","source_key","source_record_id","observed_on","collected_at","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url","quality_note","raw_payload"];
   try {
     const archiveInfo = await env.zorvena_market_archive.prepare("PRAGMA table_info(price_observations)").all();
