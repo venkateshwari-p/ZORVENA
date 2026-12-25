@@ -276,6 +276,7 @@ async function collectAgmarknetDaily(env) {
       apiUrl.searchParams.set("format", "json");
       apiUrl.searchParams.set("limit", String(pageSize));
       apiUrl.searchParams.set("offset", String(offset));
+      apiUrl.searchParams.set("sort[Arrival_Date]", "desc");
 
       const response = await fetch(apiUrl.toString(), {
         headers: { "Accept": "application/json" }
@@ -372,9 +373,15 @@ async function runRollingArchive(env) {
   const runId = run.meta?.last_row_id;
   let moved = 0;
   let expired = 0;
-  const columns = ["dedupe_key","source_key","source_record_id","observed_on","collected_at","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url","quality_note","raw_payload"];
-  const insertSql = "INSERT OR IGNORE INTO price_observations (" + columns.join(", ") + ") VALUES (" + columns.map(() => "?").join(", ") + ")";
+  const requiredArchiveColumns = ["dedupe_key","source_key","observed_on","country_code","commodity_key","commodity_name_raw","price_type","currency_code","unit_name","source_url"];
+  const sourceColumns = ["dedupe_key","source_key","source_record_id","observed_on","collected_at","country_code","admin1","admin2","locality","market_name","commodity_key","commodity_name_raw","variety","grade","price_type","min_price","max_price","modal_price","average_price","currency_code","unit_name","unit_quantity","source_url","quality_note","raw_payload"];
   try {
+    const archiveInfo = await env.zorvena_market_archive.prepare("PRAGMA table_info(price_observations)").all();
+    const availableArchiveColumns = new Set((archiveInfo.results || []).map(column => column.name));
+    const missingArchiveColumns = requiredArchiveColumns.filter(column => !availableArchiveColumns.has(column));
+    if (missingArchiveColumns.length) throw new Error("D2 archive schema is missing required columns: " + missingArchiveColumns.join(", ") + ". Apply the D2 archive schema migration first.");
+    const columns = sourceColumns.filter(column => availableArchiveColumns.has(column));
+    const insertSql = "INSERT OR IGNORE INTO price_observations (" + columns.join(", ") + ") VALUES (" + columns.map(() => "?").join(", ") + ")";
     while (true) {
       const source = await env.DB.prepare(
         "SELECT id, " + columns.join(", ") + " FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 50"
