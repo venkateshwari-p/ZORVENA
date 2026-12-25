@@ -127,9 +127,11 @@ async function importAgmarknet(request, env) {
     ).bind(importBatchId, importType, sourceFile, new Date().toISOString()).run();
   }
 
-  const statements = [];
+  const d1Statements = [];
+  const d2Statements = [];
   const validRecords = [];
   const errors = [];
+  const windows = rollingWindows();
 
   for (let index = 0; index < body.records.length; index++) {
     const input = body.records[index] || {};
@@ -168,16 +170,27 @@ async function importAgmarknet(request, env) {
       errors.push({ record: index + 1, problems: ["commodity name could not be normalized"] });
       continue;
     }
+    const archiveRecord = record.observed_on < windows.d1Start;
+    if (record.observed_on < windows.d2Start) {
+      errors.push({ record: index + 1, problems: ["date is older than the 34-day rolling retention window"] });
+      continue;
+    }
+    if (archiveRecord && !env.zorvena_market_archive) {
+      errors.push({ record: index + 1, problems: ["D2 archive binding is not configured; older observation was not imported"] });
+      continue;
+    }
 
     const naturalKey = makeNaturalKey(record);
     const dedupeKey = naturalKey + "|" + record.min_price + "|" + record.max_price + "|" + record.modal_price;
     const rawPayload = JSON.stringify(input);
 
-    statements.push(env.DB.prepare(
-      "INSERT OR IGNORE INTO commodities (commodity_key, canonical_name, category) VALUES (?, ?, 'produce')"
-    ).bind(key, record.commodity));
-
-    statements.push(env.DB.prepare(
+    const targetDb = archiveRecord ? env.zorvena_market_archive : env.DB;
+    if (!archiveRecord) {
+      d1Statements.push(env.DB.prepare(
+        "INSERT OR IGNORE INTO commodities (commodity_key, canonical_name, category) VALUES (?, ?, 'produce')"
+      ).bind(key, record.commodity));
+    }
+    const priceInsert = targetDb.prepare(
       "INSERT OR IGNORE INTO price_observations (dedupe_key, source_key, source_record_id, observed_on, country_code, admin1, admin2, market_name, commodity_key, commodity_name_raw, variety, grade, price_type, min_price, max_price, modal_price, average_price, currency_code, unit_name, unit_quantity, source_url, quality_note, raw_payload) VALUES (?, 'india_agmarknet_ogd', ?, ?, 'IN', ?, ?, ?, ?, ?, ?, ?, 'wholesale', ?, ?, ?, NULL, 'INR', 'quintal', 1, ?, ?, ?)"
     ).bind(
       dedupeKey,
@@ -196,12 +209,14 @@ async function importAgmarknet(request, env) {
       AGMARKNET_SOURCE_URL,
       "AGMARKNET standard DMI price unit is Rs./quintal. Check commodity-specific/local unit conversions before comparing.",
       rawPayload
-    ));
+    );
+    if (archiveRecord) d2Statements.push(priceInsert);
+    else d1Statements.push(priceInsert);
 
     validRecords.push(record);
   }
 
-  if (!statements.length) {
+  if (!d1Statements.length && !d2Statements.length) {
     if (importBatchId) {
       const final = body.final_batch === true;
       await env.DB.prepare(
@@ -212,10 +227,18 @@ async function importAgmarknet(request, env) {
   }
 
   try {
-    const results = await env.DB.batch(statements);
     let inserted = 0;
-    for (let index = 1; index < results.length; index += 2) {
-      if (results[index]?.meta?.changes > 0) inserted += results[index].meta.changes;
+    if (d1Statements.length) {
+      const results = await env.DB.batch(d1Statements);
+      for (let index = 1; index < results.length; index += 2) {
+        if (results[index]?.meta?.changes > 0) inserted += results[index].meta.changes;
+      }
+    }
+    if (d2Statements.length) {
+      const results = await env.zorvena_market_archive.batch(d2Statements);
+      for (const result of results) {
+        if (result?.meta?.changes > 0) inserted += result.meta.changes;
+      }
     }
     const skipped = validRecords.length - inserted + errors.length;
     if (importBatchId) {
