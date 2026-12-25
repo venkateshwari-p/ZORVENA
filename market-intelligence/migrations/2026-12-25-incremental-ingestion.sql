@@ -31,6 +31,23 @@ CREATE INDEX IF NOT EXISTS idx_import_batches_started
 CREATE INDEX IF NOT EXISTS idx_import_batches_source_status
   ON import_batches(source_key, status, started_at DESC);
 
+
+-- Audit every weekly D1 -> D2 transfer and D2 retention pass.
+CREATE TABLE IF NOT EXISTS archive_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at TEXT NOT NULL,
+  finished_at TEXT,
+  status TEXT NOT NULL CHECK (status IN ('running','success','failed')),
+  d1_window_start TEXT NOT NULL,
+  d2_window_start TEXT NOT NULL,
+  records_moved INTEGER NOT NULL DEFAULT 0,
+  records_expired_d2 INTEGER NOT NULL DEFAULT 0,
+  error_summary TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_archive_runs_started
+  ON archive_runs(started_at DESC);
+
 -- Enable the already-registered AGMARKNET source for the scheduled daily collector.
 UPDATE data_sources
 SET enabled = 1
