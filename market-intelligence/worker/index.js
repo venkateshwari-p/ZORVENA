@@ -505,16 +505,34 @@ export default {
     try {
       if (url.pathname === "/" || url.pathname === "/health") {
         const result = await env.DB.prepare(
-          "SELECT COUNT(*) AS table_count FROM sqlite_master WHERE type = 'table' AND name IN ('data_sources','commodities','markets','price_observations','collection_runs')"
+          "SELECT COUNT(*) AS table_count FROM sqlite_master WHERE type = 'table' AND name IN ('data_sources','commodities','markets','price_observations','collection_runs','import_batches','archive_runs')"
         ).first();
         const prices = await env.DB.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
+        let archiveCount = null;
+        let archiveSchemaReady = false;
+        if (env.zorvena_market_archive) {
+          try {
+            const archive = await env.zorvena_market_archive.prepare("SELECT COUNT(*) AS total FROM price_observations").first();
+            archiveCount = Number(archive?.total || 0);
+            archiveSchemaReady = true;
+          } catch (archiveError) {
+            archiveSchemaReady = false;
+          }
+        }
+        const windows = rollingWindows();
         return json({
           service: "ZORVENA Market Intelligence API",
-          status: result?.table_count === 5 ? "ready" : "database_incomplete",
+          status: result?.table_count === 7 && archiveSchemaReady ? "ready" : "database_incomplete",
           database_tables_verified: result?.table_count ?? 0,
-          price_observations: prices?.total ?? 0,
-          prices_collected: (prices?.total ?? 0) > 0,
-          note: (prices?.total ?? 0) > 0 ? "Price observations are stored." : "Database and API foundation only. No market prices have been collected yet."
+          required_d1_tables: 7,
+          price_observations: Number(prices?.total || 0),
+          d1_window_start: windows.d1Start,
+          d2_window_start: windows.d2Start,
+          d2_archive_bound: Boolean(env.zorvena_market_archive),
+          d2_archive_schema_ready: archiveSchemaReady,
+          d2_price_observations: archiveCount,
+          retention: { d1_days: 14, d2_days: 20, archive_schedule: "Sunday after daily collection", timezone: "Asia/Kolkata" },
+          note: "D1 is the 14-day live store. D2 is the rolling 20-day archive. Weekly D1 deletion occurs only after D2 copy verification."
         });
       }
 
