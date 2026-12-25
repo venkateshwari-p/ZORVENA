@@ -57,10 +57,10 @@ Before enabling an automated adapter, verify endpoint access, terms of use, attr
 
 - **D1 live database** (`zorvena-market-db`) receives the newest AGMARKNET observations every day and keeps the current 14 calendar dates.
 - **D2 archive database** (`zorvena-market-archive`) keeps the 20 calendar dates immediately before D1.
-- The existing daily Worker cron runs at 17:30 UTC (23:00 India time). On Sundays, after the daily collection attempt, the Worker archives D1 rows older than the D1 window in retryable batches.
-- Each batch is inserted into D2 with `INSERT OR IGNORE`, verified by its unique `dedupe_key`, and only then deleted from D1. If D2 is unavailable or verification fails, the corresponding D1 batch remains.
-- After all D1 rows are safely transferred, D2 removes observations older than the rolling 20-day archive window. This intentionally means data older than the combined 34-day retention window expires.
-- `archive_runs` records weekly transfer/expiry totals and errors. `/api/archive/overview` reports live D2 counts; `/api/archive/runs` reports transfer history.
+- The existing daily Worker cron runs at 17:30 UTC (23:00 India time). Every day after collection, the Worker copies observations older than 14 days and still inside the 20-day archive window into D2. This keeps D2 updated day by day.
+- Every Sunday, the Worker also transfers any remaining older D1 rows, verifies each batch in D2 by its unique `dedupe_key`, and only then deletes that batch from D1. If D2 is unavailable or verification fails, the corresponding D1 batch remains.
+- After the Sunday D1 cleanup succeeds, D2 removes observations older than its rolling 20-day archive window. Data older than the combined 34-day retention window expires.
+- `archive_runs` records daily copy, weekly D1 deletion, expiry totals and errors. `/api/archive/overview` reports live D2 counts; `/api/archive/runs` reports transfer history.
 - D1 and D2 migrations are separate and must be applied to their respective existing databases. Export a separate SQL backup before applying migrations or enabling the first weekly expiry.
 - CSV imports are logged in `import_batches`. Do not assume the two-database retention workflow is active until both migrations have been applied and the Worker deployment has succeeded.
 
