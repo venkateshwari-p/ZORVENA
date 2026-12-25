@@ -433,8 +433,8 @@ async function runRollingArchive(env, deleteFromD1 = false) {
     }
     if (deleteFromD1) while (true) {
       const result = await env.zorvena_market_archive.prepare(
-        "DELETE FROM price_observations WHERE id IN (SELECT id FROM price_observations WHERE observed_on < ? ORDER BY observed_on ASC, id ASC LIMIT 500)"
-      ).bind(windows.d2Start).run();
+        "DELETE FROM price_observations WHERE id IN (SELECT id FROM price_observations WHERE observed_on < ? OR observed_on >= ? ORDER BY observed_on ASC, id ASC LIMIT 500)"
+      ).bind(windows.d2Start, windows.d1Start).run();
       const changes = Number(result.meta?.changes || 0);
       expired += changes;
       if (changes < 500) break;
