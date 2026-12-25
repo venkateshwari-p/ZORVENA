@@ -23,7 +23,7 @@ button{border:0;border-radius:9px;background:var(--green);color:white;font:650 1
 <main>
   <div class="brand"><div class="mark">Z</div><div><strong>ZORVENA</strong><small>Market Intelligence · Secure data import</small></div></div>
   <h1>Import AGMARKNET price history</h1>
-  <p class="intro">Load the official government CSV into your ZORVENA historical market database. Records are checked and exact duplicates are skipped.</p>
+  <p class="intro">Import AGMARKNET CSV observations into the live 14-day D1 database. Every Sunday, older records are verified in the rolling 20-day D2 archive before they are removed from D1.</p>
 
   <div class="warning"><strong>Private admin page.</strong> Use only your own Worker URL and secret. The secret is entered in this browser session and is not saved in this page or GitHub.</div>
 
@@ -203,13 +203,21 @@ button{border:0;border-radius:9px;background:var(--green);color:white;font:650 1
     const status=$("status");
     let inserted=0,skipped=0,completed=0;
     const total=Math.ceil(parsedRecords.length/20);
+    const importId="csv_"+Date.now()+"_"+Math.random().toString(36).slice(2,10);
     try{
       for(let offset=0;offset<parsedRecords.length;offset+=20){
         const batch=parsedRecords.slice(offset,offset+20);
+        const isFinalBatch=(offset+20)>=parsedRecords.length;
         const response=await fetch(workerUrl+"/admin/import/agmarknet",{
           method:"POST",
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
-          body:JSON.stringify({records:batch})
+          body:JSON.stringify({
+            records:batch,
+            import_id:importId,
+            import_type:"csv",
+            source_file:$("csvFile").files[0]?.name || "AGMARKNET.csv",
+            final_batch:isFinalBatch
+          })
         });
         const result=await response.json().catch(()=>({error:"Worker returned a non-JSON response"}));
         if(!response.ok) throw new Error("Batch "+(completed+1)+" failed ("+response.status+"): "+(result.error||"Request failed")+(result.detail ? " — "+result.detail : "")+(result.message ? " — "+result.message : ""));
