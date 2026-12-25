@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS archive_runs (
   status TEXT NOT NULL CHECK (status IN ('running','success','failed')),
   d1_window_start TEXT NOT NULL,
   d2_window_start TEXT NOT NULL,
-  records_moved INTEGER NOT NULL DEFAULT 0,
+  records_copied INTEGER NOT NULL DEFAULT 0,
+  records_deleted_d1 INTEGER NOT NULL DEFAULT 0,
   records_expired_d2 INTEGER NOT NULL DEFAULT 0,
   error_summary TEXT
 );
