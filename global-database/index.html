@@ -1247,12 +1247,13 @@ async function loadCompanies(reset=false,strict=false){
   const levels=[sectors,industries,subsectors,ds],idKeys=["sector_id","industry_id","subsector_id","division_id"];
   const duplicates=levels.reduce((sum,rows,i)=>sum+rows.length-new Set(rows.map(x=>String(x[idKeys[i]]||""))).size,0);
   const knownSectors=new Set(sectors.map(x=>String(x.sector_id))),knownIndustries=new Set(industries.map(x=>String(x.industry_id)));
-  const orphans=industries.filter(x=>x.sector_id&&!knownSectors.has(String(x.sector_id))).length+subsectors.filter(x=>x.industry_id&&!knownIndustries.has(String(x.industry_id))).length;
+  const orphans=industries.filter(x=>!x.sector_id||!knownSectors.has(String(x.sector_id))).length+subsectors.filter(x=>!x.industry_id||!knownIndustries.has(String(x.industry_id))).length;
   $("qualitySubsectorsCount").textContent=subsectors.length.toLocaleString();$("qualityOrphansCount").textContent=orphans.toLocaleString();$("qualityOrphansNote").textContent="Calculated from returned parent links";
-  $("qualityTaxonomyStatus").textContent=duplicates===0&&orphans===0?"No issues found in returned records":"Issues found in returned records";
+  const taxonomyComplete=sectors.length>0&&industries.length>0&&subsectors.length>0&&ds.length>0;
+  $("qualityTaxonomyStatus").textContent=duplicates===0&&orphans===0&&taxonomyComplete?"No issues found in returned records":"Review required · taxonomy incomplete or issues detected";
   const checks=$("qualityChecks");checks.innerHTML="";
   const addCheck=(ok,label)=>{const row=document.createElement("div");row.className="check";const icon=document.createElement("i");icon.textContent=ok?"✓":"!";const span=document.createElement("span");span.textContent=label;row.append(icon,span);checks.appendChild(row);};
-  addCheck(duplicates===0,duplicates+" duplicate classification IDs detected across taxonomy levels");
+  addCheck(duplicates===0,duplicates+" duplicate IDs detected within taxonomy levels");
   addCheck(orphans===0,orphans+" orphan parent links detected in industry/sub-sector records");
   addCheck(sectors.length>0&&industries.length>0,"Taxonomy currently contains "+sectors.length+" sectors and "+industries.length+" industries");
   addCheck(subsectors.length>0&&ds.length>0,"Sub-sectors: "+subsectors.length+" · divisions: "+ds.length+" (empty categories are not treated as validated)");
