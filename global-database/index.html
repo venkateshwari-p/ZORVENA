@@ -317,6 +317,7 @@ button:focus-visible,a:focus-visible{outline:3px solid rgba(112,157,92,.35);outl
 .nav{width:100%;}
 .nav a,.nav button{min-height:42px;}
 </style>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 </head>
 <body>
 <div class="shell">
@@ -1298,20 +1299,25 @@ async function loadCompanies(reset=false,strict=false){
   if(!token){message.textContent="Enter your admin API token to continue.";return;}
   const headers={Authorization:"Bearer "+token};$("submitConnect").disabled=true;$("submitConnect").textContent="Connecting…";message.textContent="Step 1/4: Checking the Worker and Supabase connection…";
   try{
-   const responses=await Promise.all([apiFetch(API_BASE+"/health",{headers}),apiFetch(API_BASE+"/api/overview",{headers}),apiFetch(API_BASE+"/api/taxonomy",{headers})]);
-   message.textContent="Step 2/4: Reading Worker health response…";
-   const [healthResponse,overviewResponse,taxonomyResponse]=responses;
-   const health=healthResponse.ok?await apiJson(healthResponse,"Worker health"):null;
+   message.textContent="Step 1/4: Requesting Worker health…";
+   const healthResponse=await apiFetch(API_BASE+"/health",{headers});
    if(healthResponse.status===401||healthResponse.status===403){throw new Error("Worker rejected the admin token or dashboard origin (HTTP "+healthResponse.status+"). Check ADMIN_API_TOKEN and ALLOWED_ORIGIN in Cloudflare.");}
-   if(!healthResponse.ok){let detail="HTTP "+healthResponse.status;try{const j=await healthResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error("Database health check failed: "+detail);}
+   if(!healthResponse.ok){let detail="HTTP "+healthResponse.status;try{const j=await apiJson(healthResponse,"Worker health error");detail=j.detail||j.error||detail;}catch(e){detail=e.message||detail;}throw new Error("Database health check failed: "+detail);}
+   message.textContent="Step 2/4: Reading Worker health response…";
+   const health=await apiJson(healthResponse,"Worker health");
    if(!health||!health.status){throw new Error("The Worker returned an invalid health-check response. Confirm the deployed Worker version.");}
    if(health?.status==="degraded"){
     const failed=(health.checks||[]).filter(item=>item.status!=="ok").map(item=>item.table+": "+(item.detail||"table access failed"));
     throw new Error("Supabase table access check failed. "+failed.join(" | ")+" Check SUPABASE_URL, SUPABASE_SECRET_KEY and the public table names in the Cloudflare Worker.");
    }
-   for(const res of [overviewResponse,taxonomyResponse])if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
+   message.textContent="Step 2/4: Requesting database overview…";
+   const overviewResponse=await apiFetch(API_BASE+"/api/overview",{headers});
+   if(!overviewResponse.ok){let detail="HTTP "+overviewResponse.status;try{const j=await apiJson(overviewResponse,"Database overview error");detail=j.detail||j.error||detail;}catch(e){detail=e.message||detail;}throw new Error("Database overview request failed: "+detail);}
    message.textContent="Step 2/4: Reading database overview…";
    const ov=await apiJson(overviewResponse,"Database overview");
+   message.textContent="Step 2/4: Requesting industry taxonomy…";
+   const taxonomyResponse=await apiFetch(API_BASE+"/api/taxonomy",{headers});
+   if(!taxonomyResponse.ok){let detail="HTTP "+taxonomyResponse.status;try{const j=await apiJson(taxonomyResponse,"Industry taxonomy error");detail=j.detail||j.error||detail;}catch(e){detail=e.message||detail;}throw new Error("Industry taxonomy request failed: "+detail);}
    message.textContent="Step 2/4: Reading industry taxonomy…";
    const tx=await apiJson(taxonomyResponse,"Industry taxonomy");
    if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
