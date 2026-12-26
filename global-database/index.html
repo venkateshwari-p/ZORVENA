@@ -670,6 +670,15 @@ document.getElementById("csvFile").addEventListener("change",event=>{
    throw error;
   }finally{clearTimeout(timeout);}
  }
+async function apiJson(response,label="API response"){
+  let timeout;
+  try{
+    return await Promise.race([
+      response.json(),
+      new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error(label+" body did not finish loading within 10 seconds.")),10000);})
+    ]);
+  }finally{if(timeout)clearTimeout(timeout);}
+}
  const $=id=>document.getElementById(id);
  let apiHeaders=null, taxonomyData=null, companyOffset=0, companyTotal=0;
  const companyLimit=()=>Number($("companyLimit").value||50);
@@ -1290,9 +1299,9 @@ async function loadCompanies(reset=false,strict=false){
   const headers={Authorization:"Bearer "+token};$("submitConnect").disabled=true;$("submitConnect").textContent="Connecting…";message.textContent="Step 1/4: Checking the Worker and Supabase connection…";
   try{
    const responses=await Promise.all([apiFetch(API_BASE+"/health",{headers}),apiFetch(API_BASE+"/api/overview",{headers}),apiFetch(API_BASE+"/api/taxonomy",{headers})]);
-   message.textContent="Step 2/4: Reading database overview and taxonomy…";
+   message.textContent="Step 2/4: Reading Worker health response…";
    const [healthResponse,overviewResponse,taxonomyResponse]=responses;
-   const health=healthResponse.ok?await healthResponse.json():null;
+   const health=healthResponse.ok?await apiJson(healthResponse,"Worker health"):null;
    if(healthResponse.status===401||healthResponse.status===403){throw new Error("Worker rejected the admin token or dashboard origin (HTTP "+healthResponse.status+"). Check ADMIN_API_TOKEN and ALLOWED_ORIGIN in Cloudflare.");}
    if(!healthResponse.ok){let detail="HTTP "+healthResponse.status;try{const j=await healthResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error("Database health check failed: "+detail);}
    if(!health||!health.status){throw new Error("The Worker returned an invalid health-check response. Confirm the deployed Worker version.");}
@@ -1301,7 +1310,11 @@ async function loadCompanies(reset=false,strict=false){
     throw new Error("Supabase table access check failed. "+failed.join(" | ")+" Check SUPABASE_URL, SUPABASE_SECRET_KEY and the public table names in the Cloudflare Worker.");
    }
    for(const res of [overviewResponse,taxonomyResponse])if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
-   const [ov,tx]=await Promise.all([overviewResponse.json(),taxonomyResponse.json()]);if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
+   message.textContent="Step 2/4: Reading database overview…";
+   const ov=await apiJson(overviewResponse,"Database overview");
+   message.textContent="Step 2/4: Reading industry taxonomy…";
+   const tx=await apiJson(taxonomyResponse,"Industry taxonomy");
+   if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
    message.textContent="Step 3/4: Checking database schema…";
     try{const schemaResponse=await apiFetch(API_BASE+"/api/schema",{headers});if(!schemaResponse.ok){let detail="HTTP "+schemaResponse.status;try{const j=await schemaResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}const schemaResult=await schemaResponse.json();if(!schemaResult.data)throw new Error("Unexpected schema response format");renderLiveSchema(schemaResult.data);}
    catch(schemaError){$("liveSchemaStatus").textContent="Schema inspection unavailable";$("liveSchemaRows").innerHTML="";const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="The main database connection is available, but schema inspection failed: "+schemaError.message;tr.appendChild(td);$("liveSchemaRows").appendChild(tr);$("liveSchemaCounts").innerHTML="";}
