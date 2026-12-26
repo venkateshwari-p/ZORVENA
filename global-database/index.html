@@ -660,6 +660,16 @@ document.getElementById("csvFile").addEventListener("change",event=>{
 <script>
 (() => {
  const API_BASE="https://zorvena-global-database-api.sridharanpv123.workers.dev";
+ // Prevent the dashboard from remaining in a permanent loading state when the Worker does not respond.
+ async function apiFetch(url,options={}){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),20000);
+  try{return await fetch(url,{...options,signal:controller.signal});}
+  catch(error){
+   if(error&&error.name==="AbortError")throw new Error("The database API did not respond within 20 seconds. Check the Cloudflare Worker and Supabase connection, then try again.");
+   throw error;
+  }finally{clearTimeout(timeout);}
+ }
  const $=id=>document.getElementById(id);
  let apiHeaders=null, taxonomyData=null, companyOffset=0, companyTotal=0;
  const companyLimit=()=>Number($("companyLimit").value||50);
@@ -714,7 +724,7 @@ function setupCompanyFilters(data){
   if(!apiHeaders)return;
   $("sourcesRefresh").disabled=true;$("sourcesRefresh").textContent="Loading…";
   try{
-   const response=await fetch(API_BASE+"/api/sources",{headers:apiHeaders});
+   const response=await apiFetch(API_BASE+"/api/sources",{headers:apiHeaders});
    if(!response.ok)throw new Error("HTTP "+response.status);
    const result=await response.json(),rows=result.data||[],schema=result.schema||[];
    const keys=schema.map(x=>String(x.column_name||"").toLowerCase());
@@ -815,7 +825,7 @@ async function loadAllPeopleFilterSuggestions(){
   // Keep connection lightweight: use a small sample for dropdown hints.
   // The actual Search contacts action queries Supabase across the full directory.
   const params=new URLSearchParams({limit:"100",offset:"0"});
-  const response=await fetch(API_BASE+"/api/people?"+params.toString(),{headers:apiHeaders});
+  const response=await apiFetch(API_BASE+"/api/people?"+params.toString(),{headers:apiHeaders});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const result=await response.json();
   peopleSuggestionRecords=result.data||[];
@@ -837,7 +847,7 @@ async function fetchAllDirectoryRows(path,baseParams,headers){
   const rows=[];let offset=0,total=0;
   do{
    const pageParams=new URLSearchParams(baseParams);pageParams.set("limit","100");pageParams.set("offset",String(offset));
-   const response=await fetch(API_BASE+path+"?"+pageParams.toString(),{headers});
+   const response=await apiFetch(API_BASE+path+"?"+pageParams.toString(),{headers});
    if(!response.ok)throw new Error("HTTP "+response.status);
    const result=await response.json(),batch=result.data||[];total=getDirectoryPageTotal(result,batch,offset);rows.push(...batch);offset+=batch.length;
    if(!batch.length||offset>=total)break;
@@ -852,7 +862,7 @@ async function loadPeopleCompanyOptions(){
   if(!apiHeaders)return;
   try{
    // Populate an initial company list without downloading the entire directory.
-   const response=await fetch(API_BASE+"/api/companies?limit=100&offset=0",{headers:apiHeaders});
+   const response=await apiFetch(API_BASE+"/api/companies?limit=100&offset=0",{headers:apiHeaders});
    if(!response.ok)throw new Error("HTTP "+response.status);
    const result=await response.json();
    const all=result.data||[];
@@ -882,7 +892,7 @@ async function loadPeople(reset=false,strict=false){
   Object.entries(fields).forEach(([k,v])=>{if(v)params.set(k,v);});
   $("peopleApply").disabled=true;$("peopleApply").textContent="Loading…";
   try{
-   const result=allMode?await fetchAllDirectoryRows("/api/people",params,apiHeaders):await (async()=>{const response=await fetch(API_BASE+"/api/people?"+params.toString(),{headers:apiHeaders});if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})();
+   const result=allMode?await fetchAllDirectoryRows("/api/people",params,apiHeaders):await (async()=>{const response=await apiFetch(API_BASE+"/api/people?"+params.toString(),{headers:apiHeaders});if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})();
    const rows=result.data||[];peopleTotal=getDirectoryPageTotal(result,rows,peopleOffset);populatePeopleFilterSuggestions([...peopleSuggestionRecords,...rows]);
    const tbody=$("peopleRows");tbody.innerHTML="";
    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.innerHTML="♙<b>No matching professional records</b><span>The database currently contains "+peopleTotal+" matching contacts. Add approved, source-backed records to Supabase to populate this directory.</span>";tr.appendChild(td);tbody.appendChild(tr);}
@@ -955,7 +965,7 @@ async function loadRemoteAutocompleteOptions(id,query){
  const endpoint=databaseSuggestion?"/api/suggestions":id==="peopleSearch"?"/api/people":"/api/companies";
  const params=new URLSearchParams(databaseSuggestion?{field:id,q:query}:{q:query,limit:"8",offset:"0"});
  try{
-  const response=await fetch(API_BASE+endpoint+"?"+params.toString(),{headers:apiHeaders});
+  const response=await apiFetch(API_BASE+endpoint+"?"+params.toString(),{headers:apiHeaders});
   if(!response.ok)return;
   const result=await response.json(),select=$(id);
   const currentInput=$(id+"Autocomplete");
@@ -1188,7 +1198,7 @@ async function loadAllCompanyFilterSuggestions(){
  if(!apiHeaders)return;
  try{
   // Only load a small sample for suggestions; full search stays server-side in Supabase.
-  const response=await fetch(API_BASE+"/api/companies?limit=100&offset=0",{headers:apiHeaders});
+  const response=await apiFetch(API_BASE+"/api/companies?limit=100&offset=0",{headers:apiHeaders});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const result=await response.json();
   companySuggestionRecords=result.data||[];
@@ -1207,7 +1217,7 @@ async function loadCompanies(reset=false,strict=false){
   Object.entries(fields).forEach(([k,v])=>{if(v)params.set(k,v);});
   $("companyApply").disabled=true;$("companyApply").textContent="Loading…";
   try{
-   const result=allMode?await fetchAllDirectoryRows("/api/companies",params,apiHeaders):await (async()=>{const response=await fetch(API_BASE+"/api/companies?"+params.toString(),{headers:apiHeaders});if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})();const rows=result.data||[];companyTotal=getDirectoryPageTotal(result,rows,companyOffset);populateCompanyFilterSuggestions([...companySuggestionRecords,...rows]);
+   const result=allMode?await fetchAllDirectoryRows("/api/companies",params,apiHeaders):await (async()=>{const response=await apiFetch(API_BASE+"/api/companies?"+params.toString(),{headers:apiHeaders});if(!response.ok)throw new Error("HTTP "+response.status);return response.json();})();const rows=result.data||[];companyTotal=getDirectoryPageTotal(result,rows,companyOffset);populateCompanyFilterSuggestions([...companySuggestionRecords,...rows]);
    const tbody=$("companyRows");tbody.innerHTML="";
    if(!rows.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=6;td.className="empty";td.innerHTML="▣<b>No matching company records</b><span>The database currently contains "+companyTotal+" matching records. Add approved company records to Supabase to populate this directory.</span>";tr.appendChild(td);tbody.appendChild(tr);}
    rows.forEach(row=>{
@@ -1277,10 +1287,10 @@ async function loadCompanies(reset=false,strict=false){
  async function authenticate(existingToken){
   const token=(existingToken||$("connectTokenInput").value).trim(),message=$("connectTokenMessage");
   if(!token){message.textContent="Enter your admin API token to continue.";return;}
-  const headers={Authorization:"Bearer "+token};$("submitConnect").disabled=true;$("submitConnect").textContent="Connecting…";message.textContent="Checking credentials and loading database data…";
+  const headers={Authorization:"Bearer "+token};$("submitConnect").disabled=true;$("submitConnect").textContent="Connecting…";message.textContent="Step 1/4: Checking the Worker and Supabase connection…";
   try{
-   const responses=await Promise.all([fetch(API_BASE+"/health",{headers}),fetch(API_BASE+"/api/overview",{headers}),fetch(API_BASE+"/api/taxonomy",{headers})]);
-   const [healthResponse,overviewResponse,taxonomyResponse]=responses;
+   const responses=await Promise.all([apiFetch(API_BASE+"/health",{headers}),apiFetch(API_BASE+"/api/overview",{headers}),apiFetch(API_BASE+"/api/taxonomy",{headers})]);
+   message.textContent="Step 2/4: Reading database overview and taxonomy…";\n   const [healthResponse,overviewResponse,taxonomyResponse]=responses;
    const health=healthResponse.ok?await healthResponse.json():null;
    if(healthResponse.status===401||healthResponse.status===403){throw new Error("Worker rejected the admin token or dashboard origin (HTTP "+healthResponse.status+"). Check ADMIN_API_TOKEN and ALLOWED_ORIGIN in Cloudflare.");}
    if(!healthResponse.ok){let detail="HTTP "+healthResponse.status;try{const j=await healthResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error("Database health check failed: "+detail);}
@@ -1291,7 +1301,7 @@ async function loadCompanies(reset=false,strict=false){
    }
    for(const res of [overviewResponse,taxonomyResponse])if(!res.ok){let detail="HTTP "+res.status;try{const j=await res.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}
    const [ov,tx]=await Promise.all([overviewResponse.json(),taxonomyResponse.json()]);if(!ov.data||!tx.data)throw new Error("Unexpected API response format");
-   try{const schemaResponse=await fetch(API_BASE+"/api/schema",{headers});if(!schemaResponse.ok){let detail="HTTP "+schemaResponse.status;try{const j=await schemaResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}const schemaResult=await schemaResponse.json();if(!schemaResult.data)throw new Error("Unexpected schema response format");renderLiveSchema(schemaResult.data);}
+   message.textContent="Step 3/4: Checking database schema…";\n    try{const schemaResponse=await apiFetch(API_BASE+"/api/schema",{headers});if(!schemaResponse.ok){let detail="HTTP "+schemaResponse.status;try{const j=await schemaResponse.json();detail=j.detail||j.error||detail;}catch(_){}throw new Error(detail);}const schemaResult=await schemaResponse.json();if(!schemaResult.data)throw new Error("Unexpected schema response format");renderLiveSchema(schemaResult.data);}
    catch(schemaError){$("liveSchemaStatus").textContent="Schema inspection unavailable";$("liveSchemaRows").innerHTML="";const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="The main database connection is available, but schema inspection failed: "+schemaError.message;tr.appendChild(td);$("liveSchemaRows").appendChild(tr);$("liveSchemaCounts").innerHTML="";}
    const counts=ov.data,stats=document.querySelectorAll("#view-overview .stats .stat strong");
    [counts.companies,counts.people,counts.industries,counts.subsectors].forEach((v,i)=>{if(stats[i])stats[i].textContent=Number(v??0).toLocaleString();});
@@ -1305,12 +1315,12 @@ async function loadCompanies(reset=false,strict=false){
    $("qualityPeopleCount").textContent=pcount.toLocaleString();$("qualityPeopleNote").textContent=pcount?"Records present · field validation not yet calculated":"No people records imported";
    $("companyReadiness").style.background=ccount?"#e9f5e9":"#fbf2df";$("companyReadiness").style.color=ccount?"#377144":"#946c25";$("peopleReadiness").style.background=pcount?"#e9f5e9":"#fbf2df";$("peopleReadiness").style.color=pcount?"#377144":"#946c25";
    renderTaxonomy(tx.data);apiHeaders=headers;setupCompanyFilters(tx.data);attachAllSearchableFilters();
-   await loadPeopleCompanyOptions();await loadAllPeopleFilterSuggestions();await loadAllCompanyFilterSuggestions();await loadCompanies(true,false);await loadPeople(true,false);await loadSources(false);
+   message.textContent="Step 4/4: Loading company, contact and source directories…";\n   await loadPeopleCompanyOptions();await loadAllPeopleFilterSuggestions();await loadAllCompanyFilterSuggestions();await loadCompanies(true,false);await loadPeople(true,false);await loadSources(false);
    const notice=$("view-overview").querySelector(".notice");notice.innerHTML='<span class="nicon">✓</span><div><strong>Live Supabase connection established.</strong>Overview, industry taxonomy, Company Directory and People & Contacts are connected to the authenticated ZORVENA API. Directory results depend on records available in Supabase.</div>';notice.style.background="#eff8ef";notice.style.borderColor="#cce5cf";notice.style.color="#28643b";
    setStatus(true,"API connected");$("connectBtn").textContent="Refresh data";$("connectTokenPanel").style.display="none";$("connectTokenInput").value="";$("connectTokenMessage").textContent="";
   }catch(e){
    apiHeaders=null;setStatus(false,"Connection failed");$("connectBtn").textContent="Connect database";
-   message.textContent=(existingToken?"Database refresh failed: ":"Could not connect: ")+e.message+" — enter the admin token and try again.";
+   message.textContent=(existingToken?"Database refresh failed: ":"Could not connect: ")+(e&&e.message?e.message:"Unknown browser error")+" — check the Worker status and try again.";
    if(existingToken){$("connectTokenPanel").style.display="block";$("connectTokenInput").value="";$("connectTokenInput").focus();}
   }
   finally{$("submitConnect").disabled=false;$("submitConnect").textContent="Authenticate and load data";}
