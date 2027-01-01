@@ -1,4 +1,4 @@
--- ZORVENA Market Intelligence - Cloudflare D1 schema
+-- ZAROMAVIN Market Intelligence - Cloudflare D1 schema
 -- Run once against the D1 database. All timestamps are UTC ISO-8601 text.
 
 PRAGMA foreign_keys = ON;
