@@ -1,4 +1,4 @@
-# ZORVENA Global Database — Supabase Worker
+# ZAROMAVIN Global Database — Supabase Worker
 
 This Worker replaces the BigQuery-backed Global Database API with the Supabase REST Data API. The existing dashboard URL and Worker URL stay unchanged.
 
