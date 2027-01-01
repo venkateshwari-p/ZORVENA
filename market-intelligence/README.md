@@ -1,13 +1,13 @@
-# ZORVENA Market Intelligence
+# ZAROMAVIN Market Intelligence
 
 A free-tier-first price intelligence module for vegetable markets. It stores dated observations instead of overwriting the latest price, so historical trends can be calculated.
 
 ## Product strategy: hybrid data provider
 
-ZORVENA will combine two clearly distinguished kinds of data:
+ZAROMAVIN will combine two clearly distinguished kinds of data:
 
 1. **External-source observations** — data imported from government and authorized third-party sources, with the original source, source URL, observation date, collection time, license/attribution and reporting frequency.
-2. **Original ZORVENA observations** — market quotations submitted by ZORVENA staff, authorized partners or verified market contributors. These must retain reporter/source identity, submission time, evidence where available, and a review status. Do not label a report verified until a review has actually occurred.
+2. **Original ZAROMAVIN observations** — market quotations submitted by ZAROMAVIN staff, authorized partners or verified market contributors. These must retain reporter/source identity, submission time, evidence where available, and a review status. Do not label a report verified until a review has actually occurred.
 
 The public API will normalize both kinds of data into a consistent response while preserving their provenance. Wholesale, retail, producer and international prices remain separate types.
 
@@ -22,7 +22,7 @@ The public API will normalize both kinds of data into a consistent response whil
 
 ## Planned free-tier architecture
 
-- Public dashboard: GitHub Pages, in the existing ZORVENA repository.
+- Public dashboard: GitHub Pages, in the existing ZAROMAVIN repository.
 - API and scheduled collection: Cloudflare Workers.
 - Historical database: Cloudflare D1.
 - Source adapters: one adapter per data provider, with source-specific attribution and refresh frequency.
@@ -43,12 +43,12 @@ Cloudflare free-tier limits apply and can change. Current official documentation
 5. Preserve commodity variety and grade when the source provides them.
 6. Missing data stays missing. A source's reporting frequency is displayed to users.
 7. Exact duplicate source records are skipped; observations are not silently overwritten.
-8. External-source records and original ZORVENA reports must remain distinguishable.
+8. External-source records and original ZAROMAVIN reports must remain distinguishable.
 
 ## Initial source candidates
 
 - India Open Government Data / AGMARKNET: daily mandi wholesale minimum, maximum, and modal prices. The CSV download has been obtained by the project owner; the first sample records were inspected.
-- CEDA Agmarknet API: candidate for programmatic access, but do not use for a commercial ZORVENA service until its terms explicitly permit it.
+- CEDA Agmarknet API: candidate for programmatic access, but do not use for a commercial ZAROMAVIN service until its terms explicitly permit it.
 - FAO FPMA: candidate for international domestic wholesale/retail price series, often weekly or monthly depending on series.
 
 Before enabling an automated adapter, verify endpoint access, terms of use, attribution requirements, response fields, and refresh frequency. A public webpage is not automatically an unrestricted API.
