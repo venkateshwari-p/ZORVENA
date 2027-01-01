@@ -1,6 +1,6 @@
-# ZORVENA Showcase Website
+# ZAROMAVIN Showcase Website
 
-A responsive, static one-page showcase website for ZORVENA. It uses the supplied logo and requires no backend, database, paid hosting, or build tools.
+A responsive, static one-page showcase website for ZAROMAVIN. It uses the supplied logo and requires no backend, database, paid hosting, or build tools.
 
 ## Preview locally
 Open `index.html` in a browser.
@@ -18,10 +18,10 @@ Open `index.html` in a browser.
 ### Netlify
 1. Open Netlify and sign in.
 2. Choose **Add new site → Deploy manually**.
-3. Drag the complete `zorvena-showcase` folder (or its ZIP contents) into the deploy area.
+3. Drag the complete `zaromavin-showcase` folder (or its ZIP contents) into the deploy area.
 4. Netlify will publish it and provide a free `*.netlify.app` URL.
 
 ## Customization
 - Edit text and layout in `index.html`.
-- Replace `assets/zorvena-logo.png` with an updated logo using the same filename.
+- Replace `assets/zaromavin-logo.svg` with an updated logo using the same filename.
 - This is a static informational showcase; contact forms, user accounts, and server-side features are not included.
