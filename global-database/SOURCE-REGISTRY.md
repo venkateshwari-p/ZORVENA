@@ -1,4 +1,4 @@
-# ZORVENA Global Database — Source Registry
+# ZAROMAVIN Global Database — Source Registry
 
 Registry status: **initial candidates documented; not yet approved for automated collection**.
 
