@@ -21,7 +21,7 @@ https://venkateshwari-p.github.io/ZORVENA/
 ## Brand
 
 - Primary palette: Royal Green and Gold
-- Logo: `assets/zaromavin-logo.svg`
+- Logo: `assets/ZAROMAVIN Eco-Tech Leaf Logo.png`
 - LinkedIn: https://www.linkedin.com/company/zorvena/
 
 ## Project files
@@ -30,7 +30,7 @@ https://venkateshwari-p.github.io/ZORVENA/
 | --- | --- |
 | `index.html` | Main website content and metadata |
 | `styles.css` | Responsive layout, typography and visual styling |
-| `assets/zaromavin-logo.svg` | ZAROMAVIN brand logo |
+| `assets/ZAROMAVIN Eco-Tech Leaf Logo.png` | ZAROMAVIN brand logo |
 | `404.html` | Branded not-found page |
 | `sitemap.xml` | Search-engine sitemap |
 | `robots.txt` | Crawler instructions |
