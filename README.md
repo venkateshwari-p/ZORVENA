@@ -36,7 +36,7 @@ https://venkateshwari-p.github.io/ZORVENA/
 | `robots.txt` | Crawler instructions |
 | `.github/workflows/deploy-pages.yml` | Publishes the site to GitHub Pages |
 
-The `extracted/zorvena-showcase/` directory is the preserved original source package; the live site is published from the repository root.
+The `extracted/zorvena-showcase/` directory is a preserved source/demo copy; the live site is published from the repository root and uses `assets/ZAROMAVIN Eco-Tech Leaf Logo.png`.
 
 ## Updating the website
 
