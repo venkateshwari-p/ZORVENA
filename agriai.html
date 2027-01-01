@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10231b">
-  <meta name="description" content="ZORVENA AgriAI - multilingual agriculture knowledge assistant for farmers.">
-  <title>ZORVENA AgriAI | Farmer Knowledge Assistant</title>
-  <link rel="icon" type="image/png" href="assets/zorvena-logo.png">
+  <meta name="description" content="ZAROMAVIN AgriAI - multilingual agriculture knowledge assistant for farmers.">
+  <title>ZAROMAVIN AgriAI | Farmer Knowledge Assistant</title>
+  <link rel="icon" type="image/png" href="assets/zaromavin-logo.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -238,7 +238,7 @@
     }
 
 
-    /* ZORVENA product dashboard: agricultural workspace, not a generic chat clone */
+    /* ZAROMAVIN product dashboard: agricultural workspace, not a generic chat clone */
     .conversation-inner{max-width:1040px;gap:22px}
     .farm-dashboard{max-width:100%;width:100%;margin:0 auto;padding:4px 0 24px;text-align:left;animation:welcomeIn .55s ease both}
     .dashboard-topline{display:flex;align-items:center;gap:9px;margin:0 0 15px;color:#66806b;font-size:.67rem;font-weight:800;letter-spacing:.14em}
@@ -321,7 +321,7 @@
 <body>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="AgriAI menu">
-    <a class="brand" href="index.html"><img src="assets/zorvena-logo.png" alt=""> ZORVENA</a>
+    <a class="brand" href="index.html"><img src="assets/zaromavin-logo.svg" alt=""> ZAROMAVIN</a>
     <button class="new-chat" id="new-chat" type="button"><span aria-hidden="true">＋</span> New chat</button>
     <div class="side-heading">Field topics</div>
     <div class="sample-list">
@@ -338,19 +338,19 @@
       <div class="setting"><label for="soil">Soil type</label><select id="soil"><option value="">Not specified</option><option value="Red soil">Red soil</option><option value="Black soil">Black soil</option><option value="Sandy soil">Sandy soil</option><option value="Clay soil">Clay soil</option><option value="Loamy soil">Loamy soil</option><option value="Alluvial soil">Alluvial soil</option><option value="Not sure">Not sure</option></select></div>
       <div class="setting"><label for="irrigation">Irrigation method</label><select id="irrigation"><option value="">Not specified</option><option value="Rainfed">Rainfed</option><option value="Flood / furrow irrigation">Flood / furrow</option><option value="Drip irrigation">Drip irrigation</option><option value="Sprinkler irrigation">Sprinkler irrigation</option><option value="Other / not sure">Other / not sure</option></select></div>
     </div>
-    <div class="side-foot">GROW KNOWLEDGE. GROW BETTER.<br>ZORVENA · Agricultural intelligence</div>
+    <div class="side-foot">GROW KNOWLEDGE. GROW BETTER.<br>ZAROMAVIN · Agricultural intelligence</div>
   </aside>
   <div class="overlay" id="overlay"></div>
   <main class="main">
     <header class="topbar">
       <div class="top-left"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu">☰</button><div><div class="top-title">Farm workspace</div><div class="top-sub">Crop intelligence · Field guidance · Farm planning</div></div></div>
-      <a class="back-link" href="index.html">← ZORVENA website</a>
+      <a class="back-link" href="index.html">← ZAROMAVIN website</a>
     </header>
     <div class="notice">ⓘ AI-generated educational guidance. Confirm important farm decisions with a local agricultural expert.</div>
     <section class="conversation" id="conversation" aria-label="Chat messages" aria-live="polite">
       <div class="conversation-inner" id="conversation-inner">
         <div class="welcome farm-dashboard" id="welcome">
-          <div class="dashboard-topline"><span class="live-dot"></span> YOUR FARM WORKSPACE <span class="dashboard-date">ZORVENA AGRICULTURE INTELLIGENCE</span></div>
+          <div class="dashboard-topline"><span class="live-dot"></span> YOUR FARM WORKSPACE <span class="dashboard-date">ZAROMAVIN AGRICULTURE INTELLIGENCE</span></div>
           <section class="farm-hero">
             <div class="farm-hero-copy">
               <span class="hero-eyebrow">SMARTER FARMING STARTS HERE</span>
@@ -477,7 +477,7 @@
     body.className="bubble";
     const label=document.createElement("div");
     label.className="message-label";
-    label.textContent=role==="user"?"You":"ZORVENA AgriAI";
+    label.textContent=role==="user"?"You":"ZAROMAVIN AgriAI";
     const content=document.createElement("div");
     if(role==="assistant") renderAnswer(content,text);
     else content.textContent=text;
@@ -488,7 +488,7 @@
     return {item,content};
   }
   function showWelcome(){
-    conversationInner.innerHTML="<div class=\"welcome farm-dashboard\" id=\"welcome\">\n          <div class=\"dashboard-topline\"><span class=\"live-dot\"></span> YOUR FARM WORKSPACE <span class=\"dashboard-date\">ZORVENA AGRICULTURE INTELLIGENCE</span></div>\n          <section class=\"farm-hero\">\n            <div class=\"farm-hero-copy\">\n              <span class=\"hero-eyebrow\">SMARTER FARMING STARTS HERE</span>\n              <h1>Understand your field.<br><span>Grow a stronger harvest.</span></h1>\n              <p>Practical, crop-aware guidance for every stage of your farming journey.</p>\n              <button class=\"hero-action\" type=\"button\" data-focus-question>Ask your field assistant <span>→</span></button>\n            </div>\n            <div class=\"farm-illustration\" aria-hidden=\"true\">\n              <div class=\"sun-disc\"></div><div class=\"field-hill hill-back\"></div><div class=\"field-hill hill-front\"></div>\n              <div class=\"crop-stalk stalk-one\">🌾</div><div class=\"crop-stalk stalk-two\">🌱</div><div class=\"crop-stalk stalk-three\">🌾</div>\n              <div class=\"hero-chip\">FIELD<br>INTELLIGENCE</div>\n            </div>\n          </section>\n          <div class=\"dashboard-section-head\"><div><span class=\"section-eyebrow\">EXPLORE BY NEED</span><h2>What would you like to work on?</h2></div><span class=\"section-side-note\">Choose a topic to get started</span></div>\n          <div class=\"farm-tools-grid\">\n            <button class=\"farm-tool growth-tool\" type=\"button\" data-question=\"What should I monitor during the early growth stage?\"><span class=\"tool-symbol\">🌱</span><span class=\"tool-copy\"><strong>Crop development</strong><small>Growth stages, field care and crop planning</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool soil-tool\" type=\"button\" data-question=\"How can I improve soil health naturally?\"><span class=\"tool-symbol\">🪴</span><span class=\"tool-copy\"><strong>Soil & nutrients</strong><small>Soil health, organic matter and nutrients</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool pest-tool\" type=\"button\" data-question=\"How can I identify common crop pests and diseases?\"><span class=\"tool-symbol\">🐛</span><span class=\"tool-copy\"><strong>Pest & disease watch</strong><small>Symptoms, prevention and safe next steps</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool water-tool\" type=\"button\" data-question=\"How can I manage irrigation water efficiently?\"><span class=\"tool-symbol\">💧</span><span class=\"tool-copy\"><strong>Water management</strong><small>Irrigation planning and water efficiency</small></span><span class=\"tool-arrow\">↗</span></button>\n          </div>\n          <section class=\"farm-profile-prompt\"><div class=\"profile-prompt-icon\">📋</div><div><strong>Make guidance relevant to your farm</strong><p>Set your crop, growth stage, soil and irrigation details in My Farm Profile.</p></div><span class=\"profile-prompt-tag\">PERSONALISE</span></section>\n          <div class=\"welcome-note\">Your field profile helps AgriAI tailor its guidance. Start by choosing a topic or asking a question.</div>\n        </div>";
+    conversationInner.innerHTML="<div class=\"welcome farm-dashboard\" id=\"welcome\">\n          <div class=\"dashboard-topline\"><span class=\"live-dot\"></span> YOUR FARM WORKSPACE <span class=\"dashboard-date\">ZAROMAVIN AGRICULTURE INTELLIGENCE</span></div>\n          <section class=\"farm-hero\">\n            <div class=\"farm-hero-copy\">\n              <span class=\"hero-eyebrow\">SMARTER FARMING STARTS HERE</span>\n              <h1>Understand your field.<br><span>Grow a stronger harvest.</span></h1>\n              <p>Practical, crop-aware guidance for every stage of your farming journey.</p>\n              <button class=\"hero-action\" type=\"button\" data-focus-question>Ask your field assistant <span>→</span></button>\n            </div>\n            <div class=\"farm-illustration\" aria-hidden=\"true\">\n              <div class=\"sun-disc\"></div><div class=\"field-hill hill-back\"></div><div class=\"field-hill hill-front\"></div>\n              <div class=\"crop-stalk stalk-one\">🌾</div><div class=\"crop-stalk stalk-two\">🌱</div><div class=\"crop-stalk stalk-three\">🌾</div>\n              <div class=\"hero-chip\">FIELD<br>INTELLIGENCE</div>\n            </div>\n          </section>\n          <div class=\"dashboard-section-head\"><div><span class=\"section-eyebrow\">EXPLORE BY NEED</span><h2>What would you like to work on?</h2></div><span class=\"section-side-note\">Choose a topic to get started</span></div>\n          <div class=\"farm-tools-grid\">\n            <button class=\"farm-tool growth-tool\" type=\"button\" data-question=\"What should I monitor during the early growth stage?\"><span class=\"tool-symbol\">🌱</span><span class=\"tool-copy\"><strong>Crop development</strong><small>Growth stages, field care and crop planning</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool soil-tool\" type=\"button\" data-question=\"How can I improve soil health naturally?\"><span class=\"tool-symbol\">🪴</span><span class=\"tool-copy\"><strong>Soil & nutrients</strong><small>Soil health, organic matter and nutrients</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool pest-tool\" type=\"button\" data-question=\"How can I identify common crop pests and diseases?\"><span class=\"tool-symbol\">🐛</span><span class=\"tool-copy\"><strong>Pest & disease watch</strong><small>Symptoms, prevention and safe next steps</small></span><span class=\"tool-arrow\">↗</span></button>\n            <button class=\"farm-tool water-tool\" type=\"button\" data-question=\"How can I manage irrigation water efficiently?\"><span class=\"tool-symbol\">💧</span><span class=\"tool-copy\"><strong>Water management</strong><small>Irrigation planning and water efficiency</small></span><span class=\"tool-arrow\">↗</span></button>\n          </div>\n          <section class=\"farm-profile-prompt\"><div class=\"profile-prompt-icon\">📋</div><div><strong>Make guidance relevant to your farm</strong><p>Set your crop, growth stage, soil and irrigation details in My Farm Profile.</p></div><span class=\"profile-prompt-tag\">PERSONALISE</span></section>\n          <div class=\"welcome-note\">Your field profile helps AgriAI tailor its guidance. Start by choosing a topic or asking a question.</div>\n        </div>";
     bindFarmDashboardActions();
   }
   function bindFarmDashboardActions(){
