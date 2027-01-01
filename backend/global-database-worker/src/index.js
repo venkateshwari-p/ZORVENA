@@ -123,7 +123,7 @@ async function handleApi(request, env, url) {
     }));
     const failed = checks.filter(x => x.status !== "ok");
     return {
-      service: "ZORVENA Global Database API",
+      service: "ZAROMAVIN Global Database API",
       status: failed.length ? "degraded" : "ready",
       database: "Supabase",
       mode: "read-only",
