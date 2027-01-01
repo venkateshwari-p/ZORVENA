@@ -1,4 +1,4 @@
-/* ZORVENA responsive layout and alignment refinements */
+/* ZAROMAVIN responsive layout and alignment refinements */
 :root {
   --content-width: 1160px;
   --page-gutter: clamp(18px, 4vw, 44px);
@@ -446,12 +446,12 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 }
 .hero .butterfly-one {
   top:34%;
-  animation:zorvena-butterfly-path-one 26s ease-in-out infinite !important;
+  animation:zaromavin-butterfly-path-one 26s ease-in-out infinite !important;
 }
 .hero .butterfly-two {
   top:58%;
   width:clamp(44px,5vw,62px);
-  animation:zorvena-butterfly-path-two 31s ease-in-out -13s infinite !important;
+  animation:zaromavin-butterfly-path-two 31s ease-in-out -13s infinite !important;
 }
 .hero .nature-butterfly svg {
   display:block;
@@ -465,7 +465,7 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
 .hero .nature-butterfly .wing-right {
   animation:butterfly-wing-right .2s ease-in-out infinite alternate !important;
 }
-@keyframes zorvena-butterfly-path-one {
+@keyframes zaromavin-butterfly-path-one {
   0% { transform:translate3d(4vw,0,0) rotate(-8deg); }
   20% { transform:translate3d(22vw,-24px,0) rotate(10deg); }
   38% { transform:translate3d(36vw,-8px,0) rotate(-5deg); }
@@ -474,7 +474,7 @@ a:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
   88% { transform:translate3d(88vw,-26px,0) rotate(8deg); }
   100% { transform:translate3d(104vw,0,0) rotate(-5deg); }
 }
-@keyframes zorvena-butterfly-path-two {
+@keyframes zaromavin-butterfly-path-two {
   0% { transform:translate3d(8vw,18px,0) rotate(9deg); }
   18% { transform:translate3d(26vw,-14px,0) rotate(-9deg); }
   36% { transform:translate3d(43vw,12px,0) rotate(7deg); }
