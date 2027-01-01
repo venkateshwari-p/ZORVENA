@@ -6,7 +6,7 @@ ZAROMAVIN is an agriculture and agritech-focused brand connecting practical agri
 
 ## Live website
 
-https://venkateshwari-p.github.io/ZAROMAVIN/
+https://venkateshwari-p.github.io/ZORVENA/
 
 ## Website sections
 
@@ -36,7 +36,7 @@ https://venkateshwari-p.github.io/ZAROMAVIN/
 | `robots.txt` | Crawler instructions |
 | `.github/workflows/deploy-pages.yml` | Publishes the site to GitHub Pages |
 
-The `extracted/zorvena-showcase/` directory is the preserved source package; the live site is published from the repository root.
+The `extracted/zorvena-showcase/` directory is the preserved original source package; the live site is published from the repository root.
 
 ## Updating the website
 
