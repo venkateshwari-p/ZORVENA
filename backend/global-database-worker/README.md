@@ -1,4 +1,4 @@
-# ZORVENA Global Database API (authenticated read-only API)
+# ZAROMAVIN Global Database API (authenticated read-only API)
 
 This is a separate Cloudflare Worker for the BigQuery-backed Global Database. It does not use or modify the Market Intelligence D1 database.
 
