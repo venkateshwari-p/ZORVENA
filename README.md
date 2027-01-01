@@ -1,27 +1,27 @@
-# ZORVENA
+# ZAROMAVIN
 
 **Growing a smarter tomorrow.**
 
-ZORVENA is an agriculture and agritech-focused brand connecting practical agricultural knowledge with modern, sustainable, technology-driven farming solutions.
+ZAROMAVIN is an agriculture and agritech-focused brand connecting practical agricultural knowledge with modern, sustainable, technology-driven farming solutions.
 
 ## Live website
 
-https://venkateshwari-p.github.io/ZORVENA/
+https://venkateshwari-p.github.io/ZAROMAVIN/
 
 ## Website sections
 
-- About ZORVENA
+- About ZAROMAVIN
 - Agricultural Services
 - Smart Farming & Agritech
 - Sustainable Agriculture
 - Technology-Driven Agriculture
 - Vision & Mission
-- Contact via the ZORVENA LinkedIn page
+- Contact via the ZAROMAVIN LinkedIn page
 
 ## Brand
 
 - Primary palette: Royal Green and Gold
-- Logo: `assets/zorvena-logo.png`
+- Logo: `assets/zaromavin-logo.svg`
 - LinkedIn: https://www.linkedin.com/company/zorvena/
 
 ## Project files
@@ -30,7 +30,7 @@ https://venkateshwari-p.github.io/ZORVENA/
 | --- | --- |
 | `index.html` | Main website content and metadata |
 | `styles.css` | Responsive layout, typography and visual styling |
-| `assets/zorvena-logo.png` | ZORVENA brand logo |
+| `assets/zaromavin-logo.svg` | ZAROMAVIN brand logo |
 | `404.html` | Branded not-found page |
 | `sitemap.xml` | Search-engine sitemap |
 | `robots.txt` | Crawler instructions |
@@ -43,7 +43,7 @@ The `extracted/zorvena-showcase/` directory is the preserved source package; the
 1. Open this repository on GitHub.
 2. Select `index.html` to edit text or page sections, or `styles.css` to adjust the design.
 3. Use the pencil icon, make the change, and commit it to the `main` branch.
-4. Open the **Actions** tab and check **Deploy ZORVENA website to GitHub Pages**.
+4. Open the **Actions** tab and check **Deploy ZAROMAVIN website to GitHub Pages**.
 5. Wait until the latest run shows a green check mark, then refresh the live website.
 
 Changes to the published site are deployed automatically when the relevant website files are updated on `main`.
