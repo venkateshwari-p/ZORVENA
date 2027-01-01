@@ -1,6 +1,6 @@
-# ZORVENA AgriAI backend (Gemini free tier)
+# ZAROMAVIN AgriAI backend (Gemini free tier)
 
-This Cloudflare Worker securely connects the ZORVENA AgriAI page to the Google Gemini Developer API.
+This Cloudflare Worker securely connects the ZAROMAVIN AgriAI page to the Google Gemini Developer API.
 
 ## 1. Create a free Gemini API key
 
