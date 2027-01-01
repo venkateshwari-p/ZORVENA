@@ -1,4 +1,4 @@
-name: Deploy ZORVENA website to GitHub Pages
+name: Deploy ZAROMAVIN website to GitHub Pages
 
 on:
   push:
