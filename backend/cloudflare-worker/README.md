@@ -16,7 +16,7 @@ The default model here is `gemini-3.1-flash-lite`. Model access and quotas depen
 ## 2. Deploy through Cloudflare dashboard
 
 1. Sign in at https://dash.cloudflare.com/ and open **Workers & Pages**.
-2. Create a Worker named `zorvena-agriai`.
+2. Keep the existing Worker name `zorvena-agriai` so the deployed endpoint and frontend configuration remain compatible. The public-facing product name is ZAROMAVIN AgriAI.
 3. Open its editor and replace the starter code with the complete contents of `src/index.js` from this repository.
 4. Deploy the Worker.
 5. Open **Settings → Variables and Secrets**.
