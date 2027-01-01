@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" role="img" aria-labelledby="title desc"><title id="title">ZAROMAVIN</title><desc id="desc">ZAROMAVIN agriculture and innovation wordmark</desc><rect width="720" height="180" rx="28" fill="#073d22"/><g transform="translate(30 25)"><path d="M55 110C20 78 27 31 75 12c-2 43-1 70-20 98Z" fill="#8bd52b"/><path d="M72 112C70 63 105 30 148 28c-9 46-35 74-76 84Z" fill="#d5b65b"/><path d="M66 120C67 87 64 55 75 14" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g><text x="205" y="112" font-family="Arial,Helvetica,sans-serif" font-size="62" font-weight="800" letter-spacing="3" fill="#fff">ZAROMAVIN</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 600" role="img" aria-labelledby="title desc">
+<title id="title">ZAROMAVIN logo</title>
+<desc id="desc">Green leaf and circuit emblem above the ZAROMAVIN wordmark.</desc>
+<defs>
+ <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a6e600"/><stop offset=".48" stop-color="#27b900"/><stop offset="1" stop-color="#006b35"/></linearGradient>
+ <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38bd00"/><stop offset="1" stop-color="#005b32"/></linearGradient>
+ <linearGradient id="word" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#006b35"/><stop offset="1" stop-color="#004b2a"/></linearGradient>
+</defs>
+<rect width="720" height="600" fill="#fff"/>
+<g transform="translate(0 8)" stroke-linejoin="round">
+ <path d="M360 24C344 65 300 91 307 147c4 35 28 61 53 82-8-49-3-102 0-205Z" fill="url(#leaf)"/>
+ <path d="M360 24c18 43 62 69 55 123-4 35-28 61-53 82 8-49 3-102-2-205Z" fill="url(#leaf)"/>
+ <path d="M345 226C306 167 253 117 180 124c-32 3-58 13-77 24 51 12 40 73 84 98 39 22 95 6 158 50Z" fill="url(#leaf)"/>
+ <path d="M375 226c39-59 92-109 165-102 32 3 58 13 77 24-51 12-40 73-84 98-39 22-95 6-158 50Z" fill="url(#leaf)"/>
+ <g fill="none" stroke="url(#line)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M360 210V386"/>
+  <path d="M342 282 302 242H145L105 205"/><path d="M337 313 282 267H119"/><path d="M331 344 284 304H165L143 326"/>
+  <path d="M378 282 418 242H575L615 205"/><path d="M383 313 438 267H601"/><path d="M389 344 436 304H555L577 326"/>
+  <path d="M302 242 302 265"/><path d="M282 267 282 294"/><path d="M284 304 284 345"/><path d="M418 242 418 265"/><path d="M438 267 438 294"/><path d="M436 304 436 345"/>
+  <path d="M360 386v24"/>
+ </g>
+ <g fill="#fff" stroke="url(#line)" stroke-width="8">
+  <circle cx="98" cy="198" r="12"/><circle cx="119" cy="267" r="12"/><circle cx="143" cy="326" r="12"/>
+  <circle cx="622" cy="198" r="12"/><circle cx="601" cy="267" r="12"/><circle cx="577" cy="326" r="12"/><circle cx="360" cy="418" r="12"/>
+ </g>
+ <g fill="url(#line)"><circle cx="302" cy="345" r="10"/><circle cx="418" cy="345" r="10"/></g>
+</g>
+<text x="360" y="555" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="91" font-weight="800" letter-spacing="-3" fill="url(#word)">ZAROMAVIN</text>
+<path d="M640 515c-16-17-18-38-10-55 18 12 25 29 23 48-3-12-7-20-13-27" fill="#39bd00"/>
+</svg>
