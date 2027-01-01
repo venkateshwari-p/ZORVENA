@@ -8,7 +8,7 @@ Open `index.html` in a browser.
 ## Free hosting options
 
 ### GitHub Pages
-1. Create a GitHub repository (for example, `zorvena-website`).
+1. The live ZAROMAVIN website is published from the repository root.
 2. Upload `index.html` and the `assets` folder, keeping the folder structure unchanged.
 3. In the repository, open **Settings → Pages**.
 4. Under **Build and deployment**, choose **Deploy from a branch**.
@@ -18,10 +18,10 @@ Open `index.html` in a browser.
 ### Netlify
 1. Open Netlify and sign in.
 2. Choose **Add new site → Deploy manually**.
-3. Drag the complete `zaromavin-showcase` folder (or its ZIP contents) into the deploy area.
+3. The `extracted/zorvena-showcase/` directory is retained as a source/demo copy; it is not the live publishing root.
 4. Netlify will publish it and provide a free `*.netlify.app` URL.
 
 ## Customization
 - Edit text and layout in `index.html`.
-- Replace `assets/zaromavin-logo.svg` with an updated logo using the same filename.
+- The official logo is stored at `assets/ZAROMAVIN Eco-Tech Leaf Logo.png` in the repository root. The live site references that shared asset.
 - This is a static informational showcase; contact forms, user accounts, and server-side features are not included.
