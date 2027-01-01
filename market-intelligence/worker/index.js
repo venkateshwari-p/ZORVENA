@@ -458,17 +458,17 @@ export default {
     ctx.waitUntil((async () => {
       try {
         const collection = await collectAgmarknetDaily(env);
-        console.log("ZORVENA daily AGMARKNET collection:", JSON.stringify(collection));
+        console.log("ZAROMAVIN daily AGMARKNET collection:", JSON.stringify(collection));
       } catch (error) {
-        console.error("ZORVENA daily AGMARKNET collection failed:", error);
+        console.error("ZAROMAVIN daily AGMARKNET collection failed:", error);
       }
       const indiaDay = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }).format(new Date());
       const sundayCleanup = indiaDay === "Sun";
       try {
         const archive = await runRollingArchive(env, sundayCleanup);
-        console.log("ZORVENA " + (sundayCleanup ? "weekly D1 cleanup" : "daily D2 archive copy") + ":", JSON.stringify(archive));
+        console.log("ZAROMAVIN " + (sundayCleanup ? "weekly D1 cleanup" : "daily D2 archive copy") + ":", JSON.stringify(archive));
       } catch (error) {
-        console.error("ZORVENA archive run failed; any unverified D1 rows were retained:", error);
+        console.error("ZAROMAVIN archive run failed; any unverified D1 rows were retained:", error);
       }
     })());
   },
@@ -524,7 +524,7 @@ export default {
         }
         const windows = rollingWindows();
         return json({
-          service: "ZORVENA Market Intelligence API",
+          service: "ZAROMAVIN Market Intelligence API",
           status: result?.table_count === 7 && archiveSchemaReady ? "ready" : "database_incomplete",
           database_tables_verified: result?.table_count ?? 0,
           required_d1_tables: 7,
@@ -549,7 +549,7 @@ export default {
         ]);
         const windows = rollingWindows();
         return json({
-          service: "ZORVENA Historical Market Intelligence",
+          service: "ZAROMAVIN Historical Market Intelligence",
           database: "zorvena-market-archive",
           access_mode: "read-only",
           retention_days: 20,
